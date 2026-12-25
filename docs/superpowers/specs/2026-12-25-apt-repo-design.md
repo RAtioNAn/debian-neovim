@@ -1,95 +1,99 @@
-# Apt-репозиторий neovim для Debian 13
+# Neovim apt repository for Debian 13
 
-Дата: 2026-12-25. Статус: утверждён 2026-12-25, уточнён при реализации.
+Date: 2026-12-25. Status: approved 2026-12-25, refined during implementation.
 
-> Дополнение: поддержка Debian 12. У каждой версии Debian свой пайплайн
-> (`debian-12.yml`, `debian-13.yml`) со своими ревизиями и GitHub Releases, общие
-> шаги лежат в `build.yml`. Публикация одна на всех (`publish.yml`): Pages при
-> каждом деплое заменяет сайт целиком. Рассматривали одну сборку на Debian 12 для
-> обеих систем: сборок вдвое меньше, но поломка на 12 задерживала бы и 13.
+> Addition: Debian 12 support. Each Debian release has its own pipeline
+> (`debian-12.yml`, `debian-13.yml`) with its own revisions and GitHub Releases;
+> the shared steps are in `build.yml`. Publishing is common to all of them
+> (`publish.yml`), because Pages replaces the whole site on every deploy. We
+> considered a single build on Debian 12 for both systems: half as many builds,
+> but a failure on 12 would hold up 13 as well.
 
-## Зачем
+## Why
 
-В Debian 13 лежит neovim 0.10.4, бэкпорта нет, бесплатного apt-репозитория со
-свежей версией найти не удалось. Нужен публичный репозиторий, из которого любой
-может ставить последний стабильный neovim обычным `apt`.
+Debian 13 ships neovim 0.10.4, there is no backport, and we could not find a free
+apt repository with a recent version. We need a public repository from which
+anyone can install the latest stable neovim with plain `apt`.
 
-## Цели
+## Goals
 
-- Новый стабильный релиз появляется в репозитории в течение суток, без ручной работы.
-- Debian 13, amd64 и arm64, сборка из исходников.
-- Сломанный пакет не публикуется: у пользователей остаётся прежняя версия.
+- A new stable release appears in the repository within a day, with no manual
+  work.
+- Debian 13, amd64 and arm64, built from source.
+- A broken package is not published: users keep the previous version.
 
-## Чего не делаем
+## Non-goals
 
-- Nightly, Ubuntu, другие версии Debian, свои патчи.
-- Разделение на `neovim` и `neovim-runtime`, source-пакеты.
+- Nightly, Ubuntu, other Debian releases, our own patches.
+- Splitting into `neovim` and `neovim-runtime`, source packages.
 
-## Рассмотренные способы упаковки
+## Packaging approaches considered
 
-- **`cpack` из neovim с нашими параметрами (выбран).** Почти не требует ухода от
-  релиза к релизу. Минус: авторы neovim официально его не поддерживают.
-- **Свой каталог `debian/`.** Ближе к стандартам Debian, но больше кода и
-  постоянная ручная поддержка.
-- **Переупаковка официального бинарника.** Проще всего, но это не сборка из
-  исходников, а нужна именно она.
+- **neovim's `cpack` with our own parameters (chosen).** Needs almost no upkeep
+  from release to release. Drawback: the neovim authors do not officially support
+  it.
+- **Our own `debian/` directory.** Closer to Debian standards, but more code and
+  constant manual maintenance.
+- **Repackaging the official binary.** The simplest, but it is not a build from
+  source, and that is exactly what we want.
 
-## Как работает
+## How it works
 
-Один workflow, запуск раз в день и вручную:
+One workflow, run once a day and by hand:
 
-1. **check.** Берёт последний стабильный релиз neovim и сравнивает с релизами
-   нашего репозитория. Нет новой версии: конец. Версия ниже опубликованной
-   никогда не собирается. Тег сразу превращается в хеш коммита, и дальше обе
-   архитектуры собираются из одного и того же коммита.
-2. **build** (amd64 и arm64, родные раннеры, контейнер `debian:13`).
-   `make CMAKE_BUILD_TYPE=Release`, затем `cpack -G DEB`.
-3. **test** (чистый `debian:13`, обе архитектуры). Все проверки обязательны:
-   - установка в чистую систему, версия совпадает с ожидаемой;
-   - `nvim --headless` выполняет Lua и разбирает файл через treesitter;
-   - установка поверх `neovim` и `neovim-runtime` из Debian;
-   - все шесть команд запускают `nvim`, а после удаления ссылок на него нет.
-4. **publish** (два job: `release` и `pages`). Складывает `.deb` в GitHub Releases нашего репозитория, берёт
-   оттуда три последние версии, строит индексы, подписывает их и выкладывает на
-   GitHub Pages.
-5. **verify.** Ставит neovim в чистый `debian:13` уже по инструкции из README, с
-   настоящего адреса.
+1. **check.** Takes the latest stable neovim release and compares it with the
+   releases of our repository. No new version: stop. A version lower than the
+   published one is never built. The tag is resolved to a commit hash right away,
+   and both architectures are then built from that same commit.
+2. **build** (amd64 and arm64, native runners, `debian:13` container).
+   `make CMAKE_BUILD_TYPE=Release`, then `cpack -G DEB`.
+3. **test** (clean `debian:13`, both architectures). All checks are required:
+   - installation on a clean system, with the expected version;
+   - `nvim --headless` runs Lua and parses a file with treesitter;
+   - installation over Debian's `neovim` and `neovim-runtime`;
+   - all six commands start `nvim`, and no links to it are left after removal.
+4. **publish** (two jobs: `release` and `pages`). Puts the `.deb` files in the
+   GitHub Releases of our repository, takes the last three versions from there,
+   builds the indexes, signs them and deploys them to GitHub Pages.
+5. **verify.** Installs neovim in a clean `debian:13` by following the README,
+   from the real address.
 
-GitHub Releases служат единственным хранилищем состояния, сайт на Pages каждый
-раз собирается с нуля.
+GitHub Releases are the only place where state is kept; the Pages site is built
+from scratch every time.
 
-## Пакет
+## Package
 
-- Имя `neovim`, версия вида `0.13.0-1~deb13`. Официальная `0.13.0-1` из Debian
-  считается новее, и `apt` перейдёт на неё сам.
-- `Conflicts`, `Replaces` и `Provides` на `neovim-runtime`.
-- `editor`, `vi`, `vim`, `ex`, `view` и `vimdiff` регистрируются через
-  `update-alternatives` с приоритетом 30, как в пакете из Debian. Штатные скрипты
-  neovim оставляли битую ссылку `editor` после замены пакета из Debian и отбирали
-  `vim` у установленного Vim.
-- В поле Maintainer стоит сопровождающий репозитория, а не neovim.io.
-- Тексты лицензий neovim и встроенных библиотек лежат внутри пакета.
+- Named `neovim`, with versions like `0.13.0-1~deb13`. An official `0.13.0-1`
+  from Debian counts as newer, and `apt` will switch to it on its own.
+- `Conflicts`, `Replaces` and `Provides` on `neovim-runtime`.
+- `editor`, `vi`, `vim`, `ex`, `view` and `vimdiff` are registered through
+  `update-alternatives` with priority 30, as in Debian's package. The scripts
+  that come with neovim left a dangling `editor` link after replacing Debian's
+  package and took `vim` away from an installed Vim.
+- The Maintainer field names the maintainer of this repository, not neovim.io.
+- The license texts of neovim and its bundled libraries are inside the package.
 
-## Безопасность
+## Security
 
-- Отдельный GPG-ключ только для этого репозитория. Он лежит в секретах
-  окружения GitHub и доступен одному job, `pages`. Код neovim в этом job не
-  выполняется.
-- Ключ без срока действия: истёкший ключ сломал бы `apt update` сразу у всех.
-  Сертификат отзыва хранится отдельно, вне GitHub.
-- Сторонние actions закреплены по хешу коммита, права токена минимальные.
-- Публикация автоматическая, без ручного подтверждения. Это осознанный выбор:
-  если скомпрометируют релиз neovim, он попадёт и сюда.
+- A separate GPG key used only for this repository. It is stored in the secrets
+  of a GitHub environment and available to a single job, `pages`. That job does
+  not run any neovim code.
+- The key does not expire: an expired key would break `apt update` for everyone
+  at once. The revocation certificate is kept separately, outside GitHub.
+- Third-party actions are pinned by commit hash, and token permissions are
+  minimal.
+- Publishing is automatic, with no manual approval. This is a deliberate choice:
+  if a neovim release is compromised, it will end up here too.
 
-## Эксплуатация
+## Operations
 
-- GitHub отключает расписание после 60 дней без активности, а паузы между
-  релизами neovim бывают длиннее. Workflow каждый раз заново включает сам себя
-  через API.
-- О падении сообщает стандартное письмо GitHub.
-- Ручной запуск умеет пересобрать ту же версию с новой ревизией (`-2~deb13`).
+- GitHub disables schedules after 60 days without activity, and the gaps between
+  neovim releases can be longer. The workflow re-enables itself through the API
+  on every run.
+- Failures are reported by GitHub's standard email.
+- A manual run can rebuild the same version with a new revision (`-2~deb13`).
 
-## Структура
+## Structure
 
 ```
 .github/workflows/release.yml
@@ -98,17 +102,17 @@ scripts/build-deb.sh
 scripts/test-deb.sh
 scripts/build-repo.sh
 scripts/verify-repo.sh
-packaging/         postinst, prerm, обёртки ex, view, vimdiff
+packaging/         postinst, prerm, the ex, view and vimdiff wrappers
 tests/check-release.sh
-README.md          установка, удаление, пометка «неофициальный»
+README.md          installation, removal, an "unofficial" notice
 ```
 
-Логика живёт в скриптах, а не в YAML, чтобы сборку и тесты можно было запускать
-локально в Docker.
+The logic lives in scripts rather than in YAML, so that builds and tests can be
+run locally in Docker.
 
-## Что нужно от владельца
+## What the owner has to provide
 
-- Публичный репозиторий на GitHub с включёнными Pages.
-- Создать ключ, положить его в секреты и сохранить сертификат отзыва.
-- Имя и адрес для поля Maintainer. Они будут видны всем, поэтому лучше
-  noreply-адрес GitHub.
+- A public GitHub repository with Pages enabled.
+- Create the key, store it in the secrets and keep the revocation certificate.
+- A name and address for the Maintainer field. Everyone will see them, so a
+  GitHub noreply address is best.
