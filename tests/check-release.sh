@@ -40,6 +40,18 @@ expect "rebuild bumps the highest revision" \
 expect "stale site is republished without a build" \
   "build=false version=0.13.0 revision=1 release=0.13.0-1 publish=true" \
   "v0.13.0" $'0.13.0-1\n0.12.7-1' "0.12.7-1" false
+expect "deleted release is rebuilt above the published revision" \
+  "build=true version=0.13.0 revision=4 release=0.13.0-4 publish=true" \
+  "v0.13.0" "" "0.13.0-3" false
+expect "rebuild after a deletion skips the published revision" \
+  "build=true version=0.13.0 revision=11 release=0.13.0-11 publish=true" \
+  "v0.13.0" "0.13.0-9" "0.13.0-10" true
+expect "new upstream version after a deletion" \
+  "build=true version=0.13.1 revision=1 release=0.13.1-1 publish=true" \
+  "v0.13.1" "" "0.13.0-3" false
+expect "unreadable site version is ignored" \
+  "build=false version=0.13.0 revision=1 release=0.13.0-1 publish=true" \
+  "v0.13.0" "0.13.0-1" "<html>" false
 
 if scripts/check-release.sh "nightly" "" "" false >/dev/null 2>&1; then
   echo "FAIL no stable upstream release must be an error"

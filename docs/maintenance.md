@@ -15,7 +15,10 @@
    gpg --armor --export-secret-keys debian-neovim | gh secret set SIGNING_KEY --env github-pages
    ```
 
-4. Keep a backup of the key and its revocation certificate (in
+4. Put its fingerprint in `SIGNING_KEY_FINGERPRINT` in `publish.yml` and in
+   `README.md`. A different key is refused: everyone who already uses the
+   repository would have to install the new one by hand.
+5. Keep a backup of the key and its revocation certificate (in
    `~/.gnupg/openpgp-revocs.d/`) offline.
 
 ## Workflows
@@ -28,6 +31,10 @@
 - `publish.yml` signs and deploys the site with the newest packages for every
   Debian release. Both workflows call it; run it by hand after changing
   `web/index.html`.
+
+To replace a bad build, rebuild it instead of deleting its release. The tag of a
+deleted release can never be used again. The next run skips past it only while
+the site still serves that build, and the site drops it on the next deploy.
 
 To drop a Debian release, delete its workflow and remove it from
 `DEBIAN_RELEASES` in `publish.yml`. Debian 12 has LTS until 30 June 2028.

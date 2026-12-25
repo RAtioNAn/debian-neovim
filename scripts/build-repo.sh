@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Build a signed static apt repository. Runs as root in a debian:13 container.
 #
-# Usage: SIGNING_KEY="<armored private key>" build-repo.sh DEB_DIR OUT_DIR BASE_URL
+# Usage: build-repo.sh DEB_DIR OUT_DIR BASE_URL
+#   SIGNING_KEY              armored private key
+#   SIGNING_KEY_FINGERPRINT  the key users already trust; any other is refused
 #
 # Packages go to the Debian release named by their version suffix (~deb13).
 set -euo pipefail
@@ -11,7 +13,7 @@ mkdir -p "$2"
 out=$(realpath "$2")
 base_url=${3%/}
 web=$(cd "$(dirname "$0")/../web" && pwd)
-: "${SIGNING_KEY:?must be set}"
+: "${SIGNING_KEY:?must be set}" "${SIGNING_KEY_FINGERPRINT:?must be set}"
 name="debian-neovim"
 architectures="amd64 arm64"
 declare -A codenames=([13]=trixie [12]=bookworm)
@@ -25,6 +27,11 @@ export GNUPGHOME
 trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
 gpg --batch --quiet --import <<<"$SIGNING_KEY"
 unset SIGNING_KEY
+fingerprint=$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" { print $10 }')
+if [ "$fingerprint" != "$SIGNING_KEY_FINGERPRINT" ]; then
+  echo "error: signing key is '$fingerprint', expected '$SIGNING_KEY_FINGERPRINT'" >&2
+  exit 1
+fi
 
 # Name files after the package fields: GitHub replaces "~" in asset names.
 declare -A newest=()
@@ -100,7 +107,6 @@ if [ -f trixie.sources ]; then
 fi
 
 gpg --batch --export --output "$name.gpg"
-fingerprint=$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" { print $10; exit }')
 sed -e "s|@VERSIONS@|$versions|g" \
   -e "s|@BASE_URL@|$base_url|g" \
   -e "s|@FINGERPRINT@|$(sed 's/..../& /g; s/ $//' <<<"$fingerprint")|g" \
