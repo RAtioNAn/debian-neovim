@@ -12,28 +12,32 @@ set -euo pipefail
 
 version=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$1" | sort -V | tail -n 1 || true)
 version=${version#v}
-own=$(grep -E '^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$' <<<"$2" | sort -V | tail -n 1 || true)
+release_pattern='^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$'
+own=$(grep -E "$release_pattern" <<<"$2" | sort -V | tail -n 1 || true)
 live=$3
 rebuild=$4
+# The tag of a deleted release cannot be reused, and its package may still be
+# on the site, so the site counts as well when picking a revision.
+last=$(printf '%s\n%s\n' "$own" "$live" | grep -E "$release_pattern" | sort -V | tail -n 1 || true)
 
 if [ -z "$version" ]; then
   echo "error: no stable neovim release found" >&2
   exit 1
 fi
 
-own_version=${own%-*}
-own_revision=${own##*-}
-highest=$(printf '%s\n%s\n' "$own_version" "$version" | sort -V | tail -n 1)
+last_version=${last%-*}
+last_revision=${last##*-}
+highest=$(printf '%s\n%s\n' "$last_version" "$version" | sort -V | tail -n 1)
 
 build=true
-if [ "$version" != "$own_version" ] && [ "$version" = "$highest" ]; then
+if [ "$version" != "$last_version" ] && [ "$version" = "$highest" ]; then
   revision=1
-elif [ "$version" = "$own_version" ] && [ "$rebuild" = true ]; then
-  revision=$((own_revision + 1))
+elif [ "$version" = "$last_version" ] && { [ "$rebuild" = true ] || [ "$last" != "$own" ]; }; then
+  revision=$((last_revision + 1))
 else
   build=false
-  version=$own_version
-  revision=$own_revision
+  version=$last_version
+  revision=$last_revision
 fi
 
 release=$version-$revision
