@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Decide what to build and whether to publish.
+#
+# Usage: check-release.sh UPSTREAM_TAGS OWN_TAGS LIVE REBUILD
+#   UPSTREAM_TAGS  neovim release tags, one per line (v0.13.0)
+#   OWN_TAGS       our release tags, one per line (0.13.0-1)
+#   LIVE           release currently served by the apt repository, may be empty
+#   REBUILD        "true" to rebuild the published version with a new revision
+#
+# Prints key=value lines suitable for $GITHUB_OUTPUT.
+set -euo pipefail
+
+version=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$1" | sort -V | tail -n 1 || true)
+version=${version#v}
+own=$(grep -E '^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$' <<<"$2" | sort -V | tail -n 1 || true)
+live=$3
+rebuild=$4
+
+if [ -z "$version" ]; then
+  echo "error: no stable neovim release found" >&2
+  exit 1
+fi
+
+own_version=${own%-*}
+own_revision=${own##*-}
+highest=$(printf '%s\n%s\n' "$own_version" "$version" | sort -V | tail -n 1)
+
+build=true
+if [ "$version" != "$own_version" ] && [ "$version" = "$highest" ]; then
+  revision=1
+elif [ "$version" = "$own_version" ] && [ "$rebuild" = true ]; then
+  revision=$((own_revision + 1))
+else
+  build=false
+  version=$own_version
+  revision=$own_revision
+fi
+
+release=$version-$revision
+publish=$build
+if [ "$live" != "$release" ]; then
+  publish=true
+fi
+
+printf 'build=%s\nversion=%s\nrevision=%s\nrelease=%s\npublish=%s\n' \
+  "$build" "$version" "$revision" "$release" "$publish"

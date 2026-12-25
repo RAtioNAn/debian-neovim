@@ -1,0 +1,10 @@
+#!/bin/sh
+# Same alternatives and priority as Debian's own neovim package, so replacing
+# it leaves nothing dangling and an installed Vim is not pushed aside.
+set -e
+update-alternatives --install /usr/bin/editor editor /usr/bin/nvim 30
+update-alternatives --install /usr/bin/vi vi /usr/bin/nvim 30
+update-alternatives --install /usr/bin/vim vim /usr/bin/nvim 30
+update-alternatives --install /usr/bin/ex ex /usr/libexec/neovim/ex 30
+update-alternatives --install /usr/bin/view view /usr/libexec/neovim/view 30
+update-alternatives --install /usr/bin/vimdiff vimdiff /usr/libexec/neovim/vimdiff 30
