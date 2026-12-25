@@ -111,4 +111,6 @@ sed -e "s|@VERSIONS@|$versions|g" \
   -e "s|@BASE_URL@|$base_url|g" \
   -e "s|@FINGERPRINT@|$(sed 's/..../& /g; s/ $//' <<<"$fingerprint")|g" \
   "$web/index.html" >index.html
+# Google Search Console drops the site when this file is gone.
+cp "$web/google4fc461ecab7b6a6d.html" .
 chmod -R a+rX "$out"

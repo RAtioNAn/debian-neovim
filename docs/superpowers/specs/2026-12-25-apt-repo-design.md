@@ -127,6 +127,8 @@ that the site is behind and publishes again without a rebuild.
   is quoted, because oh-my-zsh escapes special characters when a bare URL is
   pasted. They start with `apt update`, because without package lists `curl`
   cannot be installed and the remaining commands would install Debian's neovim.
+- `google4fc461ecab7b6a6d.html` proves to Google Search Console who owns the site.
+  It is not a secret and has to stay.
 
 ## Security
 
@@ -181,6 +183,7 @@ scripts/verify-repo.sh            install from the live site
 packaging/                        postinst, prerm; ex, view, vimdiff wrappers
 tests/check-release.sh            unit tests for check-release.sh
 web/index.html                    landing page
+web/google4fc461ecab7b6a6d.html   Google Search Console ownership file
 README.md                         installation, removal, an "unofficial" notice
 docs/maintenance.md               setup and maintenance
 ```
