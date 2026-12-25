@@ -42,6 +42,9 @@ To drop a Debian release, delete its workflow and remove it from
 To add one, copy a workflow and add the release to `DEBIAN_RELEASES` and to
 `codenames` in `scripts/build-repo.sh`.
 
+In both cases update the texts in `README.md` and `web/index.html`. They name the
+Debian releases, and the page also names the Neovim version each one ships.
+
 ## Local builds
 
 The scripts run in a plain Debian container of the target release:

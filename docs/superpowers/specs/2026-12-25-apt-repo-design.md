@@ -121,7 +121,9 @@ that the site is behind and publishes again without a rebuild.
   `debian-neovim.gpg` is the public key. `debian-neovim.sources` is a copy of
   `trixie.sources`, kept because the first instructions used that name.
 - `<codename>.version` is the newest version on the site.
-- `index.html` has the same install commands as the README. The address in them
+- `index.html` has the same install and uninstall commands as the README. Its
+  title and texts name the Debian releases and the Neovim versions Debian ships,
+  because people search for those. The address in the install commands
   is quoted, because oh-my-zsh escapes special characters when a bare URL is
   pasted. They start with `apt update`, because without package lists `curl`
   cannot be installed and the remaining commands would install Debian's neovim.

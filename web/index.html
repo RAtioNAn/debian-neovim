@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Neovim for Debian 12 and 13</title>
-<meta name="description" content="Unofficial apt repository with the latest stable Neovim for Debian 12 (bookworm) and 13 (trixie).">
+<title>Latest Neovim for Debian 13 and 12: apt repository</title>
+<meta name="description" content="Install the latest stable Neovim on Debian 13 (trixie) and Debian 12 (bookworm) with apt. Unofficial signed repository for amd64 and arm64.">
+<link rel="canonical" href="@BASE_URL@/">
 <style>
   :root { color-scheme: light dark; --line: light-dark(#d5d9d2, #353b36); --code: light-dark(#f1f3ef, #1d211e); --accent: light-dark(#2f6f3a, #8fcf8a); }
   body { max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem; font: 1rem/1.6 system-ui, sans-serif; background: light-dark(#fff, #141715); color: light-dark(#1c211d, #e3e7e1); }
@@ -16,17 +17,19 @@
   .code button { display: block; margin: .5rem .5rem 0 auto; padding: .25rem .75rem; font: inherit; font-size: .875rem; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
   .code button:hover { border-color: var(--accent); }
   pre { margin: 0; padding: .5rem 1rem 1rem; overflow-x: auto; font: .875rem/1.6 ui-monospace, monospace; }
+  pre:only-child { padding-top: 1rem; }
   .fingerprint { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
   footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .875rem; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Neovim for Debian 12 and 13</h1>
+  <h1>Latest Neovim for Debian 13 and 12</h1>
   <p class="version">@VERSIONS@</p>
-  <p>An unofficial apt repository with the latest stable <a href="https://neovim.io">Neovim</a> for Debian 12 (bookworm) and 13 (trixie), amd64 and arm64, built from source.</p>
+  <p>An unofficial apt repository with the latest stable <a href="https://neovim.io">Neovim</a> for Debian 13 (trixie) and 12 (bookworm), amd64 and arm64, built from source.</p>
+  <p>Debian 13 itself ships Neovim 0.10.4, and Debian 12 ships 0.7.2. New upstream releases usually appear here within a day.</p>
 
-  <h2>Install</h2>
+  <h2>Install Neovim with apt</h2>
   <div class="code">
     <button type="button" id="copy" hidden>Copy</button>
 <pre id="commands">sudo apt update
@@ -36,7 +39,18 @@ sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources "@BASE_URL@/$(. /
 sudo apt update
 sudo apt install neovim</pre>
   </div>
-  <p>This replaces Neovim from Debian if it is installed. Later updates arrive with <code>apt upgrade</code>.</p>
+  <p>This replaces Neovim from Debian if it is installed.</p>
+
+  <h2>Update</h2>
+  <p>New versions arrive with a regular <code>sudo apt update</code> and <code>sudo apt upgrade</code>. After you upgrade Debian 12 to 13, run the second <code>curl</code> command again.</p>
+
+  <h2>Uninstall</h2>
+  <div class="code">
+<pre>sudo apt remove neovim
+sudo rm /etc/apt/sources.list.d/debian-neovim.sources /etc/apt/keyrings/debian-neovim.gpg
+sudo apt update</pre>
+  </div>
+  <p>After that, <code>sudo apt install neovim</code> installs Debian's own version again.</p>
 
   <h2>Signing key</h2>
   <p class="fingerprint">@FINGERPRINT@</p>
