@@ -31,7 +31,7 @@
     <button type="button" id="copy" hidden>Copy</button>
 <pre id="commands">sudo apt install ca-certificates curl
 sudo curl -fsSLo /etc/apt/keyrings/debian-neovim.gpg @BASE_URL@/debian-neovim.gpg
-sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources @BASE_URL@/$(. /etc/os-release &amp;&amp; echo $VERSION_CODENAME).sources
+sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources "@BASE_URL@/$(. /etc/os-release &amp;&amp; echo $VERSION_CODENAME).sources"
 sudo apt update
 sudo apt install neovim</pre>
   </div>

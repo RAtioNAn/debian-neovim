@@ -12,7 +12,7 @@ upstream release. This project is not affiliated with Neovim or Debian.
 ```bash
 sudo apt install ca-certificates curl
 sudo curl -fsSLo /etc/apt/keyrings/debian-neovim.gpg https://rationan.github.io/debian-neovim/debian-neovim.gpg
-sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources https://rationan.github.io/debian-neovim/$(. /etc/os-release && echo $VERSION_CODENAME).sources
+sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources "https://rationan.github.io/debian-neovim/$(. /etc/os-release && echo $VERSION_CODENAME).sources"
 sudo apt update
 sudo apt install neovim
 ```
