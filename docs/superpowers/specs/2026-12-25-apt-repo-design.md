@@ -1,33 +1,31 @@
-# Neovim apt repository for Debian 13
+# Neovim apt repository for Debian 12 and 13
 
-Date: 2026-12-25. Status: approved 2026-12-25, refined during implementation.
-
-> Addition: Debian 12 support. Each Debian release has its own pipeline
-> (`debian-12.yml`, `debian-13.yml`) with its own revisions and GitHub Releases;
-> the shared steps are in `build.yml`. Publishing is common to all of them
-> (`publish.yml`), because Pages replaces the whole site on every deploy. We
-> considered a single build on Debian 12 for both systems: half as many builds,
-> but a failure on 12 would hold up 13 as well.
+Date: 2026-12-25. Status: implemented. Describes the repository as it is now;
+`docs/maintenance.md` has the instructions for running it.
 
 ## Why
 
-Debian 13 ships neovim 0.10.4, there is no backport, and we could not find a free
-apt repository with a recent version. We need a public repository from which
-anyone can install the latest stable neovim with plain `apt`.
+Debian 13 ships neovim 0.10.4 and Debian 12 ships 0.7.2. There is no backport,
+and we could not find a free apt repository with a recent version. We need a
+public repository from which anyone can install the latest stable neovim with
+plain `apt`.
 
 ## Goals
 
 - A new stable release appears in the repository within a day, with no manual
   work.
-- Debian 13, amd64 and arm64, built from source.
-- A broken package is not published: users keep the previous version.
+- Debian 12 and 13, amd64 and arm64, built from source.
+- A broken package or a broken repository is not published: users keep the
+  previous version.
 
 ## Non-goals
 
 - Nightly, Ubuntu, other Debian releases, our own patches.
 - Splitting into `neovim` and `neovim-runtime`, source packages.
 
-## Packaging approaches considered
+## Approaches considered
+
+Packaging:
 
 - **neovim's `cpack` with our own parameters (chosen).** Needs almost no upkeep
   from release to release. Drawback: the neovim authors do not officially support
@@ -37,49 +35,110 @@ anyone can install the latest stable neovim with plain `apt`.
 - **Repackaging the official binary.** The simplest, but it is not a build from
   source, and that is exactly what we want.
 
+Two Debian releases:
+
+- **A pipeline for each release (chosen).** Each one builds, numbers and releases
+  its own packages, so a failure on one does not hold up the other.
+- **One build on Debian 12 for both.** Half as many builds, but a failure on 12
+  would hold up 13 as well.
+
+Publishing is shared either way, because GitHub Pages replaces the whole site on
+every deploy.
+
 ## How it works
 
-One workflow, run once a day and by hand:
+`debian-12.yml` and `debian-13.yml` run once a day and by hand. Each calls
+`build.yml` and then, if there is something to publish, `publish.yml`.
 
-1. **check.** Takes the latest stable neovim release and compares it with the
-   releases of our repository. No new version: stop. A version lower than the
-   published one is never built. The tag is resolved to a commit hash right away,
-   and both architectures are then built from that same commit.
-2. **build** (amd64 and arm64, native runners, `debian:13` container).
-   `make CMAKE_BUILD_TYPE=Release`, then `cpack -G DEB`.
-3. **test** (clean `debian:13`, both architectures). All checks are required:
+`build.yml`, for one Debian release:
+
+1. **check.** Takes the latest stable neovim release and compares it with our own
+   releases and with the version on the site. Nothing new: stop. The tag is
+   resolved to a commit hash right away, and both architectures are then built
+   from that same commit.
+2. **package** (amd64 and arm64, native runners, a container of the target Debian
+   release). `make CMAKE_BUILD_TYPE=Release`, then `cpack -G DEB`. The package is
+   then tested in clean containers, and every check is required:
    - installation on a clean system, with the expected version;
    - `nvim --headless` runs Lua and parses a file with treesitter;
    - installation over Debian's `neovim` and `neovim-runtime`;
-   - all six commands start `nvim`, and no links to it are left after removal.
-4. **publish** (two jobs: `release` and `pages`). Puts the `.deb` files in the
-   GitHub Releases of our repository, takes the last three versions from there,
-   builds the indexes, signs them and deploys them to GitHub Pages.
-5. **verify.** Installs neovim in a clean `debian:13` by following the README,
-   from the real address.
+   - all six commands start `nvim`, and no links to it are left after removal;
+   - no `rvim` or `rview` link is left from Debian 12's package.
+3. **release.** Puts both `.deb` files in a GitHub release such as
+   `deb13-0.13.0-1`.
+4. **keepalive** (scheduled runs only). See Operations.
 
-GitHub Releases are the only place where state is kept; the Pages site is built
-from scratch every time.
+`publish.yml`, for all Debian releases together:
+
+1. **pages.** Takes the last three builds of each Debian release from GitHub
+   Releases, builds the indexes and signs them. Checks the result with `apt`
+   before the upload: checksums of every index, the signature, the offered
+   version and a package download for each Debian release and architecture. Then
+   deploys to GitHub Pages.
+2. **verify.** Installs neovim in a clean container of each Debian release, on
+   both architectures, from the real address. It first waits up to 15 minutes for
+   the CDN to serve a consistent set of files.
+
+GitHub Releases are the main record of what has been built, and the site is built
+from them from scratch every time. If a deploy fails, the next daily run sees
+that the site is behind and publishes again without a rebuild.
+
+## Version and revision
+
+- Packages are versioned like `0.13.0-1~deb13` and `0.13.0-1~deb12`. An official
+  package from Debian replaces ours once its version is higher. `0.13.0-1` is
+  higher than our `0.13.0-1~deb13`, but not than a later revision such as
+  `0.13.0-4~deb13`.
+  At the same version and revision, `~deb13` counts as newer than `~deb12`, so
+  upgrading Debian also upgrades neovim. The two pipelines number their revisions
+  separately; if Debian 12 is ahead, its package stays until the next version.
+- A new neovim version starts at revision 1. A manual rebuild takes the next
+  revision.
+- A version lower than the published one is never built.
+- The revision continues from the higher of our latest release and the version on
+  the site. Releases are immutable, so the tag of a deleted one cannot be used
+  again; starting from 1 would fail on every run.
 
 ## Package
 
-- Named `neovim`, with versions like `0.13.0-1~deb13`. An official `0.13.0-1`
-  from Debian counts as newer, and `apt` will switch to it on its own.
-- `Conflicts`, `Replaces` and `Provides` on `neovim-runtime`.
+- Named `neovim`, with `Conflicts`, `Replaces` and `Provides` on
+  `neovim-runtime`.
 - `editor`, `vi`, `vim`, `ex`, `view` and `vimdiff` are registered through
   `update-alternatives` with priority 30, as in Debian's package. The scripts
   that come with neovim left a dangling `editor` link after replacing Debian's
   package and took `vim` away from an installed Vim.
+- Debian 12's package also registers `rvim` and `rview`. This package has no such
+  commands and removes the links left behind.
 - The Maintainer field names the maintainer of this repository, not neovim.io.
 - The license texts of neovim and its bundled libraries are inside the package.
 
+## Site
+
+- `dists/<codename>/` holds the signed indexes, with by-hash copies.
+  `pool/<codename>/` holds the packages. Their file names come from the package
+  fields, because GitHub replaces `~` with `.` in release asset names.
+- `<codename>.sources` is the apt source for that Debian release, and
+  `debian-neovim.gpg` is the public key. `debian-neovim.sources` is a copy of
+  `trixie.sources`, kept because the first instructions used that name.
+- `<codename>.version` is the newest version on the site.
+- `index.html` has the same install commands as the README. The address in them
+  is quoted, because oh-my-zsh escapes special characters when a bare URL is
+  pasted. They start with `apt update`, because without package lists `curl`
+  cannot be installed and the remaining commands would install Debian's neovim.
+
 ## Security
 
-- A separate GPG key used only for this repository. It is stored in the secrets
-  of a GitHub environment and available to a single job, `pages`. That job does
-  not run any neovim code.
+- A separate GPG key used only for this repository. It is a secret of the
+  `github-pages` environment, which only `master` can use, and a single job,
+  `pages`, sees it. That job does not run any neovim code.
+- The fingerprint of the key is in `publish.yml`, and any other key is refused.
+  A replaced key would break `apt update` for everyone already using the
+  repository.
 - The key does not expire: an expired key would break `apt update` for everyone
   at once. The revocation certificate is kept separately, outside GitHub.
+- `master` changes only through pull requests, with no exceptions, and only
+  collaborators can open them. Releases are immutable, so published packages
+  cannot be swapped.
 - Third-party actions are pinned by commit hash, and token permissions are
   minimal.
 - Publishing is automatic, with no manual approval. This is a deliberate choice:
@@ -88,23 +147,40 @@ from scratch every time.
 ## Operations
 
 - GitHub disables schedules after 60 days without activity, and the gaps between
-  neovim releases can be longer. The workflow re-enables itself through the API
-  on every run.
+  neovim releases can be longer. Every scheduled run re-enables its own workflow
+  through the API.
 - Failures are reported by GitHub's standard email.
-- A manual run can rebuild the same version with a new revision (`-2~deb13`).
+- A bad build is replaced by a rebuild, not by deleting its release.
+
+## Known limits
+
+- GitHub Pages caches each file on its own for ten minutes. During that time
+  after a deploy `apt update` can fail with a size or hash mismatch; trying again
+  later helps.
+- When the same version is published again, `verify` cannot tell a complete old
+  copy in the CDN from the new one.
+- If the newest release is deleted and the site is deployed before the next
+  build, the version is gone from both places. Numbering then starts from 1, and
+  the run fails on a used tag.
 
 ## Structure
 
 ```
-.github/workflows/release.yml
-scripts/check-release.sh
-scripts/build-deb.sh
-scripts/test-deb.sh
-scripts/build-repo.sh
-scripts/verify-repo.sh
-packaging/         postinst, prerm, the ex, view and vimdiff wrappers
-tests/check-release.sh
-README.md          installation, removal, an "unofficial" notice
+.github/workflows/debian-12.yml   schedule and manual run for Debian 12
+.github/workflows/debian-13.yml   the same for Debian 13
+.github/workflows/build.yml       check, build, test and release
+.github/workflows/publish.yml     sign, check, deploy and verify
+scripts/check-release.sh          what to build and whether to publish
+scripts/build-deb.sh              build one package
+scripts/test-deb.sh               test one package
+scripts/build-repo.sh             build and sign the site
+scripts/check-repo.sh             check the site before it goes live
+scripts/verify-repo.sh            install from the live site
+packaging/                        postinst, prerm; ex, view, vimdiff wrappers
+tests/check-release.sh            unit tests for check-release.sh
+web/index.html                    landing page
+README.md                         installation, removal, an "unofficial" notice
+docs/maintenance.md               setup and maintenance
 ```
 
 The logic lives in scripts rather than in YAML, so that builds and tests can be
@@ -112,7 +188,12 @@ run locally in Docker.
 
 ## What the owner has to provide
 
-- A public GitHub repository with Pages enabled.
-- Create the key, store it in the secrets and keep the revocation certificate.
-- A name and address for the Maintainer field. Everyone will see them, so a
-  GitHub noreply address is best.
+- A public GitHub repository with Pages set to deploy from GitHub Actions.
+- The signing key, stored as an environment secret, its fingerprint in
+  `publish.yml` and the README, and an offline backup with the revocation
+  certificate.
+- Repository settings: a ruleset for `master`, immutable releases, and pull
+  requests limited to collaborators.
+
+The Maintainer field is filled in from the repository owner, with their GitHub
+noreply address.
