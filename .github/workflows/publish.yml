@@ -1,0 +1,97 @@
+# Publish the apt repository with the newest packages for every Debian release.
+# GitHub Pages replaces the whole site on each deploy, so this part is shared.
+name: publish
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEBIAN_RELEASES: "13 12"
+
+jobs:
+  # The only job that sees the signing key. It never runs neovim code.
+  pages:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.url.outputs.base_url }}
+    outputs:
+      base_url: ${{ steps.url.outputs.base_url }}
+      targets: ${{ steps.download.outputs.targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: url
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: echo "base_url=https://${OWNER,,}.github.io/$REPO" >>"$GITHUB_OUTPUT"
+      - id: download
+        name: Download the last three builds for each Debian release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
+            --exclude-drafts --json tagName --jq '.[].tagName')
+          targets='[]'
+          for debian in $DEBIAN_RELEASES; do
+            builds=$(sed -nE "s/^deb$debian-([0-9]+\.[0-9]+\.[0-9]+-[0-9]+)$/\1/p" <<<"$tags" |
+              sort -rV | sed -n '1,3p')
+            [ -n "$builds" ] || continue
+            for build in $builds; do
+              gh release download "deb$debian-$build" --repo "$GITHUB_REPOSITORY" \
+                --pattern '*.deb' --dir "debs/deb$debian-$build"
+            done
+            targets=$(jq -c --arg debian "$debian" --arg release "${builds%%$'\n'*}" \
+              '. + [{debian: $debian, release: $release}]' <<<"$targets")
+          done
+          echo "targets=$targets" | tee -a "$GITHUB_OUTPUT"
+      - name: Build and sign the repository
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          BASE_URL: ${{ steps.url.outputs.base_url }}
+        run: |
+          docker run --rm -e SIGNING_KEY -v "$PWD:/w" -w /w debian:13 \
+            scripts/build-repo.sh debs site "$BASE_URL"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  verify:
+    needs: pages
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.pages.outputs.targets) }}
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    name: verify (Debian ${{ matrix.target.debian }}, ${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          BASE_URL: ${{ needs.pages.outputs.base_url }}
+          DEBIAN: ${{ matrix.target.debian }}
+          RELEASE: ${{ matrix.target.release }}
+        run: |
+          docker run --rm -v "$PWD:/w:ro" -w /w "debian:$DEBIAN" \
+            scripts/verify-repo.sh "$BASE_URL" "$RELEASE"

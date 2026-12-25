@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test a package in a fresh debian:13 container (one container per mode).
+# Test a package in a fresh container of its Debian release, one per mode.
 #
 # Usage: test-deb.sh clean|upgrade VERSION DEB
 #   clean    install on a system without neovim
@@ -30,6 +30,13 @@ got=$(nvim --version | head -n 1)
 [ "$got" = "NVIM v$version" ] || fail "expected NVIM v$version, got $got"
 runtime=$(dpkg-query -W -f '${db:Status-Status}' neovim-runtime 2>/dev/null || true)
 [ "$runtime" != installed ] || fail "neovim-runtime from Debian is still installed"
+
+# Debian 12 registers these, but this package has no such commands.
+for name in rvim rview; do
+  case "$(readlink "/etc/alternatives/$name" || true)" in
+    *neovim*) fail "$name points to a file of the replaced package" ;;
+  esac
+done
 
 lua=$(mktemp --suffix=.lua)
 cat >"$lua" <<'LUA'

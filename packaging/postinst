@@ -2,6 +2,12 @@
 # Same alternatives and priority as Debian's own neovim package, so replacing
 # it leaves nothing dangling and an installed Vim is not pushed aside.
 set -e
+# Debian 12's package also registers these; replacing it removes their targets.
+for name in rvim rview; do
+  if [ -e "/var/lib/dpkg/alternatives/$name" ]; then
+    update-alternatives --remove "$name" "/usr/libexec/neovim/$name"
+  fi
+done
 update-alternatives --install /usr/bin/editor editor /usr/bin/nvim 30
 update-alternatives --install /usr/bin/vi vi /usr/bin/nvim 30
 update-alternatives --install /usr/bin/vim vim /usr/bin/nvim 30

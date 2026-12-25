@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build neovim from source and package it. Runs as root in a debian:13 container.
+# Build neovim from source and package it. Runs as root in a container of the
+# target Debian release.
 #
 # Usage: MAINTAINER="Name <mail>" build-deb.sh VERSION COMMIT REVISION OUT_DIR
 set -euo pipefail
@@ -10,6 +11,8 @@ revision=$3
 mkdir -p "$4"
 out=$(cd "$4" && pwd)
 : "${MAINTAINER:?must be set}"
+# shellcheck source=/dev/null
+package_version=$version-$revision~deb$(. /etc/os-release && echo "$VERSION_ID")
 packaging=$(cd "$(dirname "$0")/../packaging" && pwd)
 
 export DEBIAN_FRONTEND=noninteractive
@@ -57,13 +60,13 @@ cpack -G DEB -B "$out" \
   -D CPACK_PRE_BUILD_SCRIPTS="$PWD/add-files.cmake" \
   -D CPACK_STRIP_FILES=ON \
   -D CPACK_DEBIAN_FILE_NAME=DEB-DEFAULT \
-  -D CPACK_DEBIAN_PACKAGE_RELEASE="$revision~deb13" \
+  -D CPACK_DEBIAN_PACKAGE_RELEASE="${package_version#*-}" \
   -D CPACK_DEBIAN_PACKAGE_MAINTAINER="$MAINTAINER" \
   -D CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA="$packaging/postinst;$packaging/prerm" \
   -D CPACK_DEBIAN_PACKAGE_SECTION=editors \
   -D CPACK_DEBIAN_PACKAGE_HOMEPAGE=https://neovim.io \
   -D CPACK_DEBIAN_PACKAGE_CONFLICTS=neovim-runtime \
   -D CPACK_DEBIAN_PACKAGE_REPLACES=neovim-runtime \
-  -D CPACK_DEBIAN_PACKAGE_PROVIDES="editor, neovim-runtime (= $version-$revision~deb13)"
+  -D CPACK_DEBIAN_PACKAGE_PROVIDES="editor, neovim-runtime (= $package_version)"
 rm -rf "$out/_CPack_Packages"
 ls -l "$out"
