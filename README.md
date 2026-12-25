@@ -21,6 +21,9 @@ If Neovim from Debian is already installed, the last command replaces it and
 removes `neovim-runtime`, whose files are part of this package. Later updates
 arrive with a regular `apt upgrade`.
 
+Signing key fingerprint:
+`57F5 A8DB 4FE1 955F 6244 A47C 3F4C 8658 AA36 FA70`
+
 ## Older versions
 
 The repository keeps the last three builds:

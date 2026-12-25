@@ -8,6 +8,7 @@ debs=$(realpath "$1")
 mkdir -p "$2"
 out=$(realpath "$2")
 base_url=${3%/}
+web=$(cd "$(dirname "$0")/../web" && pwd)
 : "${SIGNING_KEY:?must be set}"
 name=debian-neovim
 architectures="amd64 arm64"
@@ -80,4 +81,10 @@ Components: main
 Signed-By: /etc/apt/keyrings/$name.gpg
 SOURCES
 echo "${newest%~deb13}" >version.txt
+
+fingerprint=$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" { print $10; exit }')
+sed -e "s|@VERSION@|${newest%-*}|g" \
+  -e "s|@BASE_URL@|$base_url|g" \
+  -e "s|@FINGERPRINT@|$(sed 's/..../& /g; s/ $//' <<<"$fingerprint")|g" \
+  "$web/index.html" >index.html
 chmod -R a+rX "$out"
