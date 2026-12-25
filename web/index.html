@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neovim for Debian 13</title>
+<meta name="description" content="Unofficial apt repository with the latest stable Neovim for Debian 13 (trixie).">
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d9d2, #353b36); --code: light-dark(#f1f3ef, #1d211e); --accent: light-dark(#2f6f3a, #8fcf8a); }
+  body { max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem; font: 1rem/1.6 system-ui, sans-serif; background: light-dark(#fff, #141715); color: light-dark(#1c211d, #e3e7e1); }
+  h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
+  h2 { margin: 2.5rem 0 .5rem; font-size: 1.2rem; }
+  a { color: var(--accent); }
+  .version { margin: .5rem 0 1.5rem; font-family: ui-monospace, monospace; color: var(--accent); }
+  .code { border: 1px solid var(--line); border-radius: 6px; background: var(--code); }
+  .code button { display: block; margin: .5rem .5rem 0 auto; padding: .25rem .75rem; font: inherit; font-size: .875rem; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  .code button:hover { border-color: var(--accent); }
+  pre { margin: 0; padding: .5rem 1rem 1rem; overflow-x: auto; font: .875rem/1.6 ui-monospace, monospace; }
+  .fingerprint { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .875rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Neovim for Debian 13</h1>
+  <p class="version">neovim @VERSION@ · amd64, arm64</p>
+  <p>An unofficial apt repository with the latest stable <a href="https://neovim.io">Neovim</a> for Debian 13 (trixie), built from source.</p>
+
+  <h2>Install</h2>
+  <div class="code">
+    <button type="button" id="copy" hidden>Copy</button>
+<pre id="commands">sudo apt install ca-certificates curl
+sudo curl -fsSLo /etc/apt/keyrings/debian-neovim.gpg @BASE_URL@/debian-neovim.gpg
+sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources @BASE_URL@/debian-neovim.sources
+sudo apt update
+sudo apt install neovim</pre>
+  </div>
+  <p>This replaces Neovim from Debian if it is installed. Later updates arrive with <code>apt upgrade</code>.</p>
+
+  <h2>Signing key</h2>
+  <p class="fingerprint">@FINGERPRINT@</p>
+</main>
+<footer>
+  <a href="https://github.com/RAtioNAn/debian-neovim">Source and instructions on GitHub</a>. Not affiliated with Neovim or Debian.
+</footer>
+<script>
+  const button = document.getElementById("copy");
+  if (navigator.clipboard) {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById("commands").textContent);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Copy failed";
+      }
+      setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    });
+  }
+</script>
+</body>
+</html>

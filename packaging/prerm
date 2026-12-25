@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ]; then
+  for name in editor vi vim; do
+    update-alternatives --remove "$name" /usr/bin/nvim
+  done
+  for name in ex view vimdiff; do
+    update-alternatives --remove "$name" "/usr/libexec/neovim/$name"
+  done
+fi
