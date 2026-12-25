@@ -1,6 +1,6 @@
 # Maintenance
 
-One-time setup:
+## One-time setup
 
 1. In Settings → Pages, set the source to "GitHub Actions".
 2. Create a signing key used only for this repository:
@@ -18,11 +18,26 @@ One-time setup:
 4. Keep a backup of the key and its revocation certificate (in
    `~/.gnupg/openpgp-revocs.d/`) offline.
 
-The workflow runs daily. To rebuild the current version with a new package
-revision, run it by hand with `rebuild` enabled.
+## Workflows
 
-The scripts run in a plain `debian:13` container, so a build can be tried
-locally:
+- `debian-12.yml` and `debian-13.yml` run daily and are independent: each checks
+  for a new Neovim release, builds, tests and creates its own GitHub release
+  (`deb13-0.13.0-1`). To rebuild the current version with a new package
+  revision, run one by hand with `rebuild` enabled.
+- `build.yml` holds the steps they share.
+- `publish.yml` signs and deploys the site with the newest packages for every
+  Debian release. Both workflows call it; run it by hand after changing
+  `web/index.html`.
+
+To drop a Debian release, delete its workflow and remove it from
+`DEBIAN_RELEASES` in `publish.yml`. Debian 12 has LTS until 30 June 2028.
+
+To add one, copy a workflow and add the release to `DEBIAN_RELEASES` and to
+`codenames` in `scripts/build-repo.sh`.
+
+## Local builds
+
+The scripts run in a plain Debian container of the target release:
 
 ```bash
 docker run --rm -e MAINTAINER="Me <me@example.com>" -v "$PWD:/w" -w /w debian:13 \

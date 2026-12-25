@@ -1,20 +1,33 @@
-name: release
+# Build, test and release packages for one Debian release.
+name: build
 
 on:
-  schedule:
-    - cron: "17 6 * * *"
-  workflow_dispatch:
+  workflow_call:
     inputs:
+      debian:
+        description: Debian version, e.g. "13"
+        type: string
+        required: true
+      codename:
+        description: Debian codename, e.g. "trixie"
+        type: string
+        required: true
       rebuild:
-        description: Rebuild the published version with a new package revision
         type: boolean
         default: false
+    outputs:
+      publish:
+        description: Whether the apt repository has to be published again
+        value: ${{ jobs.check.outputs.publish }}
 
 permissions: {}
 
-concurrency:
-  group: release
-  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEBIAN: ${{ inputs.debian }}
 
 jobs:
   check:
@@ -28,7 +41,6 @@ jobs:
       release: ${{ steps.check.outputs.release }}
       publish: ${{ steps.check.outputs.publish }}
       commit: ${{ steps.commit.outputs.commit }}
-      base_url: ${{ steps.check.outputs.base_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,16 +51,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
-          REBUILD: ${{ inputs.rebuild || false }}
+          CODENAME: ${{ inputs.codename }}
+          REBUILD: ${{ inputs.rebuild }}
         run: |
-          base_url="https://${OWNER,,}.github.io/$REPO"
           upstream=$(gh api 'repos/neovim/neovim/releases?per_page=100' \
             --jq '.[] | select((.draft or .prerelease) | not) | .tag_name')
           own=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
-            --exclude-drafts --json tagName --jq '.[].tagName')
-          live=$(curl -fsS "$base_url/version.txt" || true)
+            --exclude-drafts --json tagName --jq '.[].tagName' | sed -n "s/^deb$DEBIAN-//p")
+          live=$(curl -fsS "https://${OWNER,,}.github.io/$REPO/$CODENAME.version" || true)
           scripts/check-release.sh "$upstream" "$own" "$live" "$REBUILD" | tee -a "$GITHUB_OUTPUT"
-          echo "base_url=$base_url" >>"$GITHUB_OUTPUT"
       - id: commit
         if: steps.check.outputs.build == 'true'
         env:
@@ -58,7 +69,7 @@ jobs:
           commit=$(gh api "repos/neovim/neovim/commits/v$VERSION" --jq .sha)
           echo "commit=$commit" | tee -a "$GITHUB_OUTPUT"
 
-  build:
+  package:
     needs: check
     if: needs.check.outputs.build == 'true'
     permissions:
@@ -83,12 +94,12 @@ jobs:
           REVISION: ${{ needs.check.outputs.revision }}
           MAINTAINER: ${{ github.repository_owner }} <${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com>
         run: |
-          docker run --rm -e MAINTAINER -v "$PWD:/w" -w /w debian:13 \
+          docker run --rm -e MAINTAINER -v "$PWD:/w" -w /w "debian:$DEBIAN" \
             scripts/build-deb.sh "$VERSION" "$COMMIT" "$REVISION" out
       - name: Test
         run: |
           for mode in clean upgrade; do
-            docker run --rm -v "$PWD:/w:ro" -w /w debian:13 \
+            docker run --rm -v "$PWD:/w:ro" -w /w "debian:$DEBIAN" \
               scripts/test-deb.sh "$mode" "$VERSION" out/*.deb
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -99,7 +110,7 @@ jobs:
           retention-days: 7
 
   release:
-    needs: [check, build]
+    needs: [check, package]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -115,68 +126,9 @@ jobs:
           RELEASE: ${{ needs.check.outputs.release }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          gh release create "$RELEASE" debs/*.deb --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "neovim $RELEASE" \
+          gh release create "deb$DEBIAN-$RELEASE" debs/*.deb --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "neovim $RELEASE for Debian $DEBIAN" \
             --notes "Built from https://github.com/neovim/neovim/releases/tag/v$VERSION"
-
-  # The only job that sees the signing key. It never runs neovim code.
-  pages:
-    needs: [check, release]
-    if: ${{ !cancelled() && !failure() && needs.check.outputs.publish == 'true' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ needs.check.outputs.base_url }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Download the last three releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
-            --exclude-drafts --json tagName --jq '.[].tagName' |
-            grep -E '^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$' | sort -rV | sed -n '1,3p' >releases
-          while read -r tag; do
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir "debs/$tag"
-          done <releases
-      - name: Build and sign the repository
-        env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          BASE_URL: ${{ needs.check.outputs.base_url }}
-        run: |
-          docker run --rm -e SIGNING_KEY -v "$PWD:/w" -w /w debian:13 \
-            scripts/build-repo.sh debs site "$BASE_URL"
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: site
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
-  verify:
-    needs: [check, pages]
-    if: ${{ !cancelled() && needs.pages.result == 'success' }}
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - env:
-          BASE_URL: ${{ needs.check.outputs.base_url }}
-          RELEASE: ${{ needs.check.outputs.release }}
-        run: |
-          docker run --rm -v "$PWD:/w:ro" -w /w debian:13 \
-            scripts/verify-repo.sh "$BASE_URL" "$RELEASE"
 
   # GitHub disables schedules after 60 days without repository activity, and
   # neovim releases can be further apart. Re-enabling resets that timer.
@@ -188,4 +140,4 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/enable"
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/debian-$DEBIAN.yml/enable"

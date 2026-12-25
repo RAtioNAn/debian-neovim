@@ -3,8 +3,8 @@
 New NeoVim releases for Debian Stable.
 
 An unofficial apt repository with the latest stable [Neovim](https://neovim.io)
-for Debian 13 (trixie), amd64 and arm64. Packages are built from source by
-[GitHub Actions](.github/workflows/release.yml), usually within a day of the
+for Debian 12 (bookworm) and 13 (trixie), amd64 and arm64. Packages are built
+from source by [GitHub Actions](.github/workflows), usually within a day of the
 upstream release. This project is not affiliated with Neovim or Debian.
 
 ## Install
@@ -12,7 +12,7 @@ upstream release. This project is not affiliated with Neovim or Debian.
 ```bash
 sudo apt install ca-certificates curl
 sudo curl -fsSLo /etc/apt/keyrings/debian-neovim.gpg https://rationan.github.io/debian-neovim/debian-neovim.gpg
-sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources https://rationan.github.io/debian-neovim/debian-neovim.sources
+sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources https://rationan.github.io/debian-neovim/$(. /etc/os-release && echo $VERSION_CODENAME).sources
 sudo apt update
 sudo apt install neovim
 ```
@@ -20,6 +20,8 @@ sudo apt install neovim
 If Neovim from Debian is already installed, the last command replaces it and
 removes `neovim-runtime`, whose files are part of this package. Later updates
 arrive with a regular `apt upgrade`.
+
+When you upgrade Debian 12 to 13, run the second `curl` command again.
 
 Signing key fingerprint:
 `57F5 A8DB 4FE1 955F 6244 A47C 3F4C 8658 AA36 FA70`
