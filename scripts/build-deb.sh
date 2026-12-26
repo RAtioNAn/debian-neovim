@@ -26,7 +26,14 @@ git init -q
 git fetch -q --depth 1 https://github.com/neovim/neovim "$commit"
 git checkout -q FETCH_HEAD
 
-make CMAKE_BUILD_TYPE=Release
+# Debian's hardening flags, which cmake takes from the environment. It ignores
+# CPPFLAGS, and that is where _FORTIFY_SOURCE is.
+export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+CFLAGS="$(dpkg-buildflags --get CFLAGS) $(dpkg-buildflags --get CPPFLAGS)"
+LDFLAGS=$(dpkg-buildflags --get LDFLAGS)
+export CFLAGS LDFLAGS
+
+make CMAKE_BUILD_TYPE=Release CMAKE_EXTRA_FLAGS=-DENABLE_TRANSLATIONS=ON
 
 built=$(./build/bin/nvim --version | head -n 1)
 if [ "$built" != "NVIM v$version" ]; then
@@ -49,9 +56,18 @@ for dep in .deps/build/src/*/; do
   done <<<"$found"
 done
 
+# neovim's own install step leaves these out.
+completions=$src/build/completions
+install -D -m 0644 contrib/nvim.bash "$completions/bash-completion/completions/nvim"
+install -D -m 0644 contrib/zsh-completion.zsh "$completions/zsh/vendor-completions/_nvim"
+# The bash file ends with a failed test, and Debian 13's bash-completion then
+# treats it as not loaded.
+echo : >>"$completions/bash-completion/completions/nvim"
+
 cat >build/add-files.cmake <<CMAKE
 file(COPY "$licenses/" DESTINATION "\${CPACK_TEMPORARY_DIRECTORY}/usr/share/doc/neovim")
 file(COPY "$packaging/libexec/" DESTINATION "\${CPACK_TEMPORARY_DIRECTORY}/usr/libexec/neovim")
+file(COPY "$completions/" DESTINATION "\${CPACK_TEMPORARY_DIRECTORY}/usr/share")
 CMAKE
 
 # neovim-runtime is a separate package in Debian and owns the same files.
