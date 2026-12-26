@@ -12,6 +12,11 @@ for Debian 12 (bookworm) and 13 (trixie), amd64 and arm64. Packages are built
 from source by [GitHub Actions](.github/workflows), usually within a day of the
 upstream release. This project is not affiliated with Neovim or Debian.
 
+A build is released only after it passes smoke tests and
+[Neovim's own test suite](https://github.com/neovim/neovim/tree/master/test) on
+the Debian release and architecture it is for. The few tests that are skipped,
+and why, are listed in [`scripts/test-neovim.sh`](scripts/test-neovim.sh).
+
 ## Install
 
 ```bash
