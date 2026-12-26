@@ -1,5 +1,8 @@
 # debian-neovim
 
+[![Debian 13](https://github.com/RAtioNAn/debian-neovim/actions/workflows/debian-13.yml/badge.svg)](https://github.com/RAtioNAn/debian-neovim/actions/workflows/debian-13.yml)
+[![Debian 12](https://github.com/RAtioNAn/debian-neovim/actions/workflows/debian-12.yml/badge.svg)](https://github.com/RAtioNAn/debian-neovim/actions/workflows/debian-12.yml)
+
 New NeoVim releases for Debian Stable.
 
 An unofficial apt repository with the latest stable [Neovim](https://neovim.io)
