@@ -58,8 +58,9 @@ every deploy.
    from that same commit.
 2. **package** (amd64 and arm64, native runners, a container of the target Debian
    release). `make CMAKE_BUILD_TYPE=Release` with translations and Debian's
-   hardening flags, then `cpack -G DEB`. The package is then tested in clean
-   containers, and every check is required:
+   hardening flags, then `cpack -G DEB`. Then two sets of tests, both required.
+
+   Smoke tests of the package, in clean containers:
    - installation on a clean system, with the expected version;
    - `nvim --headless` runs Lua, loads every treesitter parser in the package, and
      edits and saves a file;
@@ -68,6 +69,12 @@ every deploy.
    - installation over Debian's `neovim` and `neovim-runtime`;
    - all six commands start `nvim`, and no links to it are left after removal;
    - no `rvim` or `rview` link is left from Debian 12's package.
+
+   neovim's own `unittest`, `oldtest` and `functionaltest`, on the source tree the
+   package was built from. neovim's CI runs them too, but not with Debian's
+   libraries and hardening flags. Tests that cannot pass here for reasons outside
+   the package are listed by name, with the reason, in `scripts/test-neovim.sh`.
+   A failure stops the release, and the site keeps serving the previous build.
 3. **release.** Puts both `.deb` files in a GitHub release such as
    `deb13-0.13.0-1`.
 4. **keepalive** (scheduled runs only). See Operations.
@@ -186,7 +193,8 @@ that the site is behind and publishes again without a rebuild.
 .github/workflows/publish.yml     sign, check, deploy and verify
 scripts/check-release.sh          what to build and whether to publish
 scripts/build-deb.sh              build one package
-scripts/test-deb.sh               test one package
+scripts/smoke-test.sh             test one package
+scripts/test-neovim.sh            neovim's own tests
 scripts/build-repo.sh             build and sign the site
 scripts/check-repo.sh             check the site before it goes live
 scripts/verify-repo.sh            install from the live site

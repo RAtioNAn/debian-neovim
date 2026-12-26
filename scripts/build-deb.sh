@@ -2,7 +2,8 @@
 # Build neovim from source and package it. Runs as root in a container of the
 # target Debian release.
 #
-# Usage: MAINTAINER="Name <mail>" build-deb.sh VERSION COMMIT REVISION OUT_DIR
+# Usage: MAINTAINER="Name <mail>" build-deb.sh VERSION COMMIT REVISION OUT_DIR [SRC_DIR]
+#   SRC_DIR  empty directory to build in and leave for test-neovim.sh, absolute path
 set -euo pipefail
 
 version=$1
@@ -20,7 +21,7 @@ apt-get update -q
 apt-get install -qy --no-install-recommends \
   build-essential ca-certificates cmake curl file gettext git ninja-build
 
-src=$(mktemp -d)
+src=${5:-$(mktemp -d)}
 cd "$src"
 git init -q
 git fetch -q --depth 1 https://github.com/neovim/neovim "$commit"

@@ -94,14 +94,19 @@ jobs:
           REVISION: ${{ needs.check.outputs.revision }}
           MAINTAINER: ${{ github.repository_owner }} <${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com>
         run: |
-          docker run --rm -e MAINTAINER -v "$PWD:/w" -w /w "debian:$DEBIAN" \
-            scripts/build-deb.sh "$VERSION" "$COMMIT" "$REVISION" out
-      - name: Test
+          docker run --rm -e MAINTAINER -v src:/src -v "$PWD:/w" -w /w "debian:$DEBIAN" \
+            scripts/build-deb.sh "$VERSION" "$COMMIT" "$REVISION" out /src
+      - name: Smoke tests
         run: |
           for mode in clean upgrade; do
             docker run --rm -v "$PWD:/w:ro" -w /w "debian:$DEBIAN" \
-              scripts/test-deb.sh "$mode" "$VERSION" out/*.deb
+              scripts/smoke-test.sh "$mode" "$VERSION" out/*.deb
           done
+      - name: Neovim tests
+        timeout-minutes: 20
+        run: |
+          docker run --rm --init --network host -v src:/src -v "$PWD:/w:ro" -w /w \
+            "debian:$DEBIAN" scripts/test-neovim.sh /src
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb-${{ matrix.arch }}
