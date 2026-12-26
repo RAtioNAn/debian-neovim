@@ -22,7 +22,8 @@ sudo apt install neovim
 ```
 
 If Neovim from Debian is already installed, the last command replaces it and
-removes `neovim-runtime`, whose files are part of this package. Later updates
+removes `neovim-runtime`, whose files are part of this package. `apt upgrade`
+alone keeps Debian's version, because it never removes packages. Later updates
 arrive with a regular `apt upgrade`.
 
 When you upgrade Debian 12 to 13, run the second `curl` command again.
