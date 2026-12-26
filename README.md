@@ -2,6 +2,8 @@
 
 [![Debian 13](https://github.com/RAtioNAn/debian-neovim/actions/workflows/debian-13.yml/badge.svg)](https://github.com/RAtioNAn/debian-neovim/actions/workflows/debian-13.yml)
 [![Debian 12](https://github.com/RAtioNAn/debian-neovim/actions/workflows/debian-12.yml/badge.svg)](https://github.com/RAtioNAn/debian-neovim/actions/workflows/debian-12.yml)
+[![amd64](https://img.shields.io/badge/arch-amd64-0969da?labelColor=333a41)](https://github.com/RAtioNAn/debian-neovim/releases)
+[![arm64](https://img.shields.io/badge/arch-arm64-0969da?labelColor=333a41)](https://github.com/RAtioNAn/debian-neovim/releases)
 
 New NeoVim releases for Debian Stable.
 
