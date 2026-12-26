@@ -24,9 +24,10 @@
 ## Workflows
 
 - `debian-12.yml` and `debian-13.yml` run daily and are independent: each checks
-  for a new Neovim release, builds, tests and creates its own GitHub release
-  (`deb13-0.13.0-1`). To rebuild the current version with a new package
-  revision, run one by hand with `rebuild` enabled.
+  for a new Neovim release, builds it, runs the smoke tests and Neovim's own test
+  suite, and creates its own GitHub release (`deb13-0.13.0-1`). To rebuild the
+  current version with a new package revision, run one by hand with `rebuild`
+  enabled.
 - `build.yml` holds the steps they share.
 - `publish.yml` signs and deploys the site with the newest packages for every
   Debian release. Both workflows call it; run it by hand after changing
