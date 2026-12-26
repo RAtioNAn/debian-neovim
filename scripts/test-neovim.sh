@@ -15,6 +15,9 @@ debian=$(. /etc/os-release && echo "$VERSION_ID")
 skip=(
   # Expects a prerelease version of neovim.
   'remote-ssh connect() returns the local socket of the tunnel'
+  # Expects SIGTERM to kill nvim before it installs its own handler, which takes
+  # about 2 ms, so the result depends on the machine.
+  'vim.system SystemObj:close() stops the process (SIGTERM, SIGKILL), also via Task:close()'
 )
 if [ "$debian" = 12 ]; then
   # Debian 12's git lists HEAD as one more branch.
