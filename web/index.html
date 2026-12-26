@@ -39,7 +39,7 @@ sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources "@BASE_URL@/$(. /
 sudo apt update
 sudo apt install neovim</pre>
   </div>
-  <p>This replaces Neovim from Debian if it is installed.</p>
+  <p>This replaces Neovim from Debian if it is installed. The first time, <code>apt upgrade</code> alone is not enough: it keeps Debian's version.</p>
 
   <h2>Update</h2>
   <p>New versions arrive with a regular <code>sudo apt update</code> and <code>sudo apt upgrade</code>. After you upgrade Debian 12 to 13, run the second <code>curl</code> command again.</p>
