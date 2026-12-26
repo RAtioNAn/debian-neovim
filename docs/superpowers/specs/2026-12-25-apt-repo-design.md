@@ -57,10 +57,13 @@ every deploy.
    resolved to a commit hash right away, and both architectures are then built
    from that same commit.
 2. **package** (amd64 and arm64, native runners, a container of the target Debian
-   release). `make CMAKE_BUILD_TYPE=Release`, then `cpack -G DEB`. The package is
-   then tested in clean containers, and every check is required:
+   release). `make CMAKE_BUILD_TYPE=Release` with translations and Debian's
+   hardening flags, then `cpack -G DEB`. The package is then tested in clean
+   containers, and every check is required:
    - installation on a clean system, with the expected version;
    - `nvim --headless` runs Lua and parses a file with treesitter;
+   - messages are translated, and bash and zsh complete `nvim`;
+   - the binary and the parsers have full RELRO, and `_FORTIFY_SOURCE` is on;
    - installation over Debian's `neovim` and `neovim-runtime`;
    - all six commands start `nvim`, and no links to it are left after removal;
    - no `rvim` or `rview` link is left from Debian 12's package.
@@ -111,6 +114,12 @@ that the site is behind and publishes again without a rebuild.
   commands and removes the links left behind.
 - The Maintainer field names the maintainer of this repository, not neovim.io.
 - The license texts of neovim and its bundled libraries are inside the package.
+- Translations are on. neovim leaves them out by default, but Debian's package has
+  them, so replacing it would lose them.
+- The bash and zsh completions from neovim's `contrib` are installed. neovim's own
+  install step skips them.
+- Built with `dpkg-buildflags` and `hardening=+all`, like Debian's package. This
+  adds `_FORTIFY_SOURCE` and full RELRO to neovim's own flags; `-O3` and LTO stay.
 
 ## Site
 

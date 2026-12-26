@@ -51,6 +51,31 @@ nvim --headless -u NONE -l "$lua" || fail "Lua or treesitter does not work"
 [ -s /usr/share/doc/neovim/copyright ] || fail "license is missing"
 [ -d /usr/share/doc/neovim/third-party/luajit ] || fail "third-party licenses are missing"
 
+apt-get install -qy --no-install-recommends bash-completion binutils locales zsh
+
+# Debian's own package is translated, so replacing it must not lose that.
+localedef -i ru_RU -f UTF-8 ru_RU.UTF-8
+got=$(LC_ALL=ru_RU.UTF-8 nvim --headless -u NONE +nosuchcommand +quit 2>&1 || true)
+case "$got" in
+  *"Not an editor command"*) fail "messages are not translated" ;;
+  *E492*) ;;
+  *) fail "unexpected message: $got" ;;
+esac
+
+got=$(bash -c '. /usr/share/bash-completion/bash_completion
+  _completion_loader nvim; complete -p nvim' 2>&1 || true)
+[[ $got == *_nvim* ]] || fail "bash completion does not work: $got"
+# shellcheck disable=SC2016
+got=$(zsh -fc 'autoload -Uz compinit; compinit -D -u; echo $_comps[nvim]')
+[ "$got" = _nvim ] || fail "zsh completion does not work: $got"
+
+for file in /usr/bin/nvim /usr/lib/nvim/parser/lua.so; do
+  got=$(readelf -dW "$file")
+  [[ $got == *BIND_NOW* ]] || fail "$file is built without full RELRO"
+done
+got=$(readelf --dyn-syms -W /usr/bin/nvim)
+[[ $got == *__memcpy_chk* ]] || fail "nvim is built without _FORTIFY_SOURCE"
+
 for name in editor vi vim ex view vimdiff; do
   got=$("$name" --version | head -n 1)
   [ "$got" = "NVIM v$version" ] || fail "$name does not run nvim"
