@@ -61,7 +61,8 @@ every deploy.
    hardening flags, then `cpack -G DEB`. The package is then tested in clean
    containers, and every check is required:
    - installation on a clean system, with the expected version;
-   - `nvim --headless` runs Lua and parses a file with treesitter;
+   - `nvim --headless` runs Lua, loads every treesitter parser in the package, and
+     edits and saves a file;
    - messages are translated, and bash and zsh complete `nvim`;
    - the binary and the parsers have full RELRO, and `_FORTIFY_SOURCE` is on;
    - installation over Debian's `neovim` and `neovim-runtime`;

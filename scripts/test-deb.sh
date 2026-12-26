@@ -45,8 +45,21 @@ assert(tree:root():type() == 'chunk')
 assert(not tree:root():has_error())
 assert(jit, 'built without LuaJIT')
 assert(vim.fn.filereadable(vim.env.VIMRUNTIME .. '/doc/help.txt') == 1)
+
+local parsers = vim.api.nvim_get_runtime_file('parser/*.so', true)
+assert(#parsers > 0, 'no treesitter parsers')
+for _, parser in ipairs(parsers) do
+  vim.treesitter.get_string_parser('x\n', vim.fn.fnamemodify(parser, ':t:r')):parse()
+end
+print(#parsers .. ' treesitter parsers work')
+
+local file = vim.fn.tempname()
+vim.cmd.edit(file)
+vim.cmd('normal! ihello')
+vim.cmd('silent write')
+assert(vim.fn.readfile(file)[1] == 'hello', 'the edited file was not saved')
 LUA
-nvim --headless -u NONE -l "$lua" || fail "Lua or treesitter does not work"
+nvim --headless -u NONE -l "$lua" || fail "Lua, treesitter or editing does not work"
 
 [ -s /usr/share/doc/neovim/copyright ] || fail "license is missing"
 [ -d /usr/share/doc/neovim/third-party/luajit ] || fail "third-party licenses are missing"
