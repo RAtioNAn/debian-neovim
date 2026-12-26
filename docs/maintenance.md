@@ -45,13 +45,26 @@ To add one, copy a workflow and add the release to `DEBIAN_RELEASES` and to
 In both cases update the texts in `README.md` and `web/index.html`. They name the
 Debian releases, and the page also names the Neovim version each one ships.
 
+## When neovim's tests stop a release
+
+Nothing is published, and the site keeps the previous build. The failed tests are
+listed at the end of the "Neovim tests" step.
+
+- To rule out a random failure, use "Re-run failed jobs".
+- If the package is at fault, fix it.
+- If the test cannot pass in our container, add its full name and the reason to
+  the list in `scripts/test-neovim.sh`.
+
 ## Local builds
 
 The scripts run in a plain Debian container of the target release:
 
 ```bash
-docker run --rm -e MAINTAINER="Me <me@example.com>" -v "$PWD:/w" -w /w debian:13 \
-  scripts/build-deb.sh 0.13.0 16d7f0183c8213197910de9c444f7e918d30cf30 1 out
+docker run --rm -e MAINTAINER="Me <me@example.com>" -v src:/src -v "$PWD:/w" -w /w debian:13 \
+  scripts/build-deb.sh 0.13.0 16d7f0183c8213197910de9c444f7e918d30cf30 1 out /src
 docker run --rm -v "$PWD:/w" -w /w debian:13 \
-  sh -c 'scripts/test-deb.sh clean 0.13.0 out/*.deb'
+  sh -c 'scripts/smoke-test.sh clean 0.13.0 out/*.deb'
+docker run --rm --init --network host -v src:/src -v "$PWD:/w" -w /w debian:13 \
+  scripts/test-neovim.sh /src
+docker volume rm src
 ```

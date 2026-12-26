@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Test a package in a fresh container of its Debian release, one per mode.
+# Smoke test a package in a fresh container of its Debian release, one per mode.
 #
-# Usage: test-deb.sh clean|upgrade VERSION DEB
+# Usage: smoke-test.sh clean|upgrade VERSION DEB
 #   clean    install on a system without neovim
 #   upgrade  install over Debian's own neovim and neovim-runtime
 set -euo pipefail
