@@ -7,7 +7,7 @@ with `apt upgrade`.
 **Design:** `docs/superpowers/specs/2026-12-25-apt-repo-design.md`, updated in
 task 6.
 
-**Status:** waiting for approval.
+**Status:** implemented. The first release, task 8, follows the merge.
 
 ## Why
 
@@ -48,6 +48,7 @@ Rejected:
 - Rust comes from Debian: `rustc-web` and `cargo-web`, 1.96 on both releases.
   tree-sitter 0.27.3 needs 1.90. No third-party image is involved.
 - `cargo build --release --locked` with Debian's hardening flags for the C parts.
+  The tests use the same profile and flags.
 - Depends on what `dpkg-shlibdeps` finds. Recommends `gcc | c-compiler`, because
   `tree-sitter build` needs one. Suggests `nodejs`: only `generate` from
   `grammar.js` uses it, and `--js-runtime native` works without it.
@@ -61,6 +62,7 @@ Rejected:
 | Release build, 3 cores | 158 s | 163 s |
 | Needs glibc | 2.35 | 2.39 |
 | Own test suite | 417 pass | 417 pass |
+| Test step, 2.5 cores | 197 s | 242 s |
 | `nvim-treesitter` with our neovim | works | works |
 
 - Downloading and generating the test grammars takes 2 to 4 minutes, the tests
@@ -71,9 +73,13 @@ Rejected:
   grammars. With `{"type": "module"}` next to these grammars and in `TMPDIR` all
   tests pass, three runs in a row. Nothing has to be skipped.
 - `nvim-treesitter` installed rust, python, json and latex, and neovim parsed with
-  all four. latex also goes through `tree-sitter generate`. It ran with a build
-  made with the official Rust image, not yet with Debian's Rust.
-- amd64 has not been tried yet.
+  all four. latex also goes through `tree-sitter generate`.
+- On Debian 13 a regular `apt upgrade` replaces Debian's 0.22.6.
+
+On GitHub's runners, without a release: both packages, both Debian releases, amd64
+and arm64, eight green jobs. For tree-sitter-cli the build takes about 2.5 minutes
+and its test suite about 3, with 417 tests passed in each job. The neovim packages
+have the same files and fields as `0.13.0-6`.
 
 ## Tasks
 
@@ -81,85 +87,86 @@ Rejected:
 
 No change in the neovim package.
 
-- [ ] Move `scripts/build-deb.sh`, `scripts/smoke-test.sh`, `packaging/` to
+- [x] Move `scripts/build-deb.sh`, `scripts/smoke-test.sh`, `packaging/` to
       `packages/neovim/`, and `scripts/test-neovim.sh` to
       `packages/neovim/upstream-tests.sh`.
-- [ ] `build.yml`: new inputs `package`, `upstream` (`neovim/neovim`) and
-      `tag_prefix` (`deb13-`). The steps call `packages/$PACKAGE/…`. The step
-      `Neovim tests` becomes `Upstream tests`.
-- [ ] `keepalive` re-enables the workflow that was started. It takes the file name
+- [x] `build.yml`: new inputs `package` and `upstream` (`neovim/neovim`). The steps
+      call `packages/$PACKAGE/…`. The step `Neovim tests` becomes `Upstream tests`.
+- [x] `scripts/tag-prefix.sh PACKAGE DEBIAN` prints how the tags of a package start,
+      for `build.yml` and `publish.yml`.
+- [x] `keepalive` re-enables the workflow that was started. It takes the file name
       from `GITHUB_WORKFLOW_REF` instead of building it from the Debian version.
-- [ ] `debian-12.yml` and `debian-13.yml` only pass the new inputs. Their names,
+- [x] `debian-12.yml` and `debian-13.yml` only pass the new inputs. Their names,
       schedules and badges stay.
-- [ ] `check-release.sh` stays as it is apart from its texts, which name neovim. Its
+- [x] `check-release.sh` stays as it is apart from its texts, which name neovim. Its
       tests already cover the first release of a package.
-- [ ] Check: the neovim package built from the new layout has the same file list
+- [x] Check: the neovim package built from the new layout has the same file list
       and control fields as `0.13.0-6`.
 
 ### 2. `packages/tree-sitter-cli/build-deb.sh VERSION COMMIT REVISION OUT_DIR SRC_DIR`
 
 Same arguments as for neovim, runs in `debian:12` or `debian:13`.
 
-- [ ] Builds from the commit, checks that `tree-sitter --version` starts with
+- [x] Builds from the commit, checks that `tree-sitter --version` starts with
       `tree-sitter VERSION`, strips the binary.
-- [ ] Installs the bash, zsh and fish completions made by `tree-sitter complete`.
-- [ ] Adds the license of tree-sitter and of every linked Rust library. Four of the
-      148 have no license file in their package (`rquickjs-core`, `rquickjs-macro`,
-      `rquickjs-sys`, `wasmparser`): these are listed with their license name and
-      source address. The build fails if a new one without a file appears.
-- [ ] Packs with `dpkg-gencontrol` and `dpkg-deb`.
+- [x] Installs the bash, zsh and fish completions made by `tree-sitter complete`.
+- [x] Adds the license of tree-sitter and of every linked Rust library. Two have no
+      license file in their package (`rquickjs-core`, `wasmparser`): for these it
+      writes down the license name and the source address. The build fails if a new
+      one without a file appears.
+- [x] Packs with `dpkg-gencontrol` and `dpkg-deb`.
 
 ### 3. `packages/tree-sitter-cli/smoke-test.sh clean|upgrade VERSION DEB`
 
-- [ ] The version matches, and the installed dependencies are enough to start.
-- [ ] A small grammar in the test goes through `generate --js-runtime native`,
+- [x] The version matches, and the installed dependencies are enough to start.
+- [x] A small grammar in the test goes through `generate --js-runtime native`,
       `build` and `parse`, and the printed tree is the expected one.
-- [ ] Full RELRO, `_FORTIFY_SOURCE`, bash and zsh completion, license files.
-- [ ] `upgrade` installs over Debian's package. Debian 12 has none, so there the
+- [x] Full RELRO, `_FORTIFY_SOURCE`, bash and zsh completion, license files.
+- [x] `upgrade` installs over Debian's package. Debian 12 has none, so there the
       mode says so and passes.
-- [ ] Nothing is left in `/usr/bin` after removal.
+- [x] Nothing is left in `/usr/bin` after removal.
 
 ### 4. `packages/tree-sitter-cli/upstream-tests.sh SRC_DIR`
 
-- [ ] As an ordinary user, with `nodejs`: `xtask fetch-fixtures`,
-      `xtask generate-fixtures`, `cargo test --workspace --no-fail-fast`.
-- [ ] Before that, a `package.json` with `{"type": "module"}` next to every test
+- [x] As an ordinary user, with `nodejs`: `xtask fetch-fixtures`,
+      `xtask generate-fixtures`, `cargo test --release --workspace --no-fail-fast`.
+- [x] Before that, a `package.json` with `{"type": "module"}` next to every test
       grammar that starts with `export`, and in `TMPDIR`. For Node 18.
-- [ ] Check: exit code 0 on Debian 12 and 13, and not 0 if a test is broken on
+- [x] Check: exit code 0 on Debian 12 and 13, and not 0 if a test is broken on
       purpose.
 
 ### 5. Site and workflows
 
-- [ ] `build-repo.sh`: names, the newest version and the check for both
+- [x] `build-repo.sh`: names, the newest version and the check for both
       architectures work per package. The version files become
       `<codename>.<package>.version`.
-- [ ] `check-repo.sh` and `verify-repo.sh` check every package.
+- [x] `check-repo.sh` and `verify-repo.sh` check every package.
       `verify-repo.sh BASE_URL PACKAGE=RELEASE…` installs all of them in one
       container, so there are still four `verify` jobs.
-- [ ] `publish.yml` takes the last three builds of each package.
-- [ ] `verify-repo.sh` accepts a newer version than it expects. With four
+- [x] `publish.yml` takes the last three builds of each package.
+- [x] `verify-repo.sh` accepts a newer version than it expects. With four
       pipelines another deploy can land while it waits.
-- [ ] New `tree-sitter-cli-debian-13.yml` (cron `17 7 * * *`) and
+- [x] New `tree-sitter-cli-debian-13.yml` (cron `17 7 * * *`) and
       `tree-sitter-cli-debian-12.yml` (cron `47 7 * * *`), an hour after neovim's,
       each with `rebuild` and its own concurrency group.
-- [ ] Check locally with a throwaway key: a site with both packages, with neovim
+- [x] Check locally with a throwaway key: a site with both packages, with neovim
       only, and with one architecture missing (must be refused).
 
 ### 6. Documentation
 
-- [ ] README and the site page: a short section with
+- [x] README and the site page: a short section with
       `sudo apt install tree-sitter-cli` and why it is there. The title and the
       first paragraph stay about Neovim.
-- [ ] `docs/maintenance.md` and the design: the second package, the new paths and
+- [x] `docs/maintenance.md` and the design: the second package, the new paths and
       workflows, what to do if tree-sitter needs a newer Rust than Debian
       has.
 
 ### 7. Try it on GitHub without a release
 
-- [ ] A temporary branch that runs only the `package` job for both packages, both
+- [x] A temporary branch that runs only the `package` job for both packages, both
       Debian releases and both architectures. Eight green jobs. amd64 is tested
       here for the first time.
-- [ ] Delete the branch and open the pull request.
+- [x] Delete the branch and open the pull request.
 
 ### 8. First release, after the merge
 
