@@ -7,7 +7,7 @@ with `apt upgrade`.
 **Design:** `docs/superpowers/specs/2026-12-25-apt-repo-design.md`, updated in
 task 6.
 
-**Status:** implemented. The first release, task 8, follows the merge.
+**Status:** done. `0.27.3-1` was released for both Debian releases on 2026-12-28.
 
 ## Why
 
@@ -170,12 +170,12 @@ Same arguments as for neovim, runs in `debian:12` or `debian:13`.
 
 ### 8. First release, after the merge
 
-- [ ] Run the two new workflows by hand, one after the other. Expected:
+- [x] Run the two new workflows by hand, one after the other. Expected:
       `tree-sitter-cli` is built and released, the site serves both packages,
       neovim's pipelines do not run.
-- [ ] In clean containers of Debian 12 and 13: install both packages from the site,
+- [x] In clean containers of Debian 12 and 13: install both packages from the site,
       then install parsers through `nvim-treesitter`.
-- [ ] On Debian 13: `apt upgrade` replaces Debian's 0.22.6.
+- [x] On Debian 13: `apt upgrade` replaces Debian's 0.22.6.
 
 ## Review focus
 

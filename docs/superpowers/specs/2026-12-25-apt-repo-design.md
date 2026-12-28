@@ -14,6 +14,10 @@ plain `apt`.
 or later, Debian 13 ships 0.22.6, and Debian 12 has no package. The official binary
 needs glibc 2.39, so it does not start on Debian 12 with its 2.36.
 
+The repository is for Neovim and the tools around it. `lazygit`, which AstroNvim and
+LazyVim open inside the editor, followed on the same day. Debian 13 ships 0.50.0, and
+Debian 12 has no package.
+
 ## Goals
 
 - A new stable release appears in the repository within a day, with no manual
@@ -46,12 +50,12 @@ Two Debian releases:
 - **One build on Debian 12 for both.** Half as many builds, but a failure on 12
   would hold up 13 as well.
 
-Two packages:
+Several packages:
 
-- **Separate pipelines for tree-sitter-cli (chosen).** Its own runs, schedule and
+- **Separate pipelines for each package (chosen).** Its own runs, schedule and
   rebuilds. A failure does not turn neovim's run red.
-- **Both packages in one run per Debian release.** Fewer workflows, but the runs of
-  two unrelated programs would be mixed.
+- **All packages in one run per Debian release.** Fewer workflows, but the runs of
+  unrelated programs would be mixed.
 - **A second repository.** A second key, site and install command for the same
   people.
 
@@ -61,9 +65,9 @@ every deploy.
 ## How it works
 
 There is one workflow for each package and Debian release: `debian-12.yml` and
-`debian-13.yml` for neovim, `tree-sitter-cli-debian-12.yml` and
-`tree-sitter-cli-debian-13.yml`. They run once a day and by hand. Each calls
-`build.yml` and then, if there is something to publish, `publish.yml`.
+`debian-13.yml` for neovim, `<package>-debian-12.yml` and `<package>-debian-13.yml`
+for the others. They run once a day and by hand. Each calls `build.yml` and then, if
+there is something to publish, `publish.yml`.
 
 `build.yml`, for one package and one Debian release:
 
@@ -104,6 +108,19 @@ There is one workflow for each package and Debian release: `debian-12.yml` and
 
    Its own suite is `cargo test --release --workspace`, after downloading and
    generating the grammars it needs. All tests run, none is skipped.
+
+   **lazygit** is built with `go build` from the libraries in its own repository, then
+   packed with `dpkg-deb`. Smoke tests:
+   - installation on a clean system, where `apt` brings git, and on Debian 13 over
+     Debian's package;
+   - in a real terminal it stages and commits a file with key presses, then quits;
+   - the binary is position-independent with full RELRO, and the licenses are in
+     place;
+   - nothing is left after removal.
+
+   Its own suite has unit tests and about a thousand integration tests, which drive
+   the whole program against real git repositories. We skip none. lazygit itself
+   leaves out the few that need a newer git than Debian has.
 3. **release.** Puts both `.deb` files in a GitHub release such as `deb13-0.13.0-1`
    or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
    because it was the only one at first. The repository page always shows a neovim
@@ -180,6 +197,26 @@ that the site is behind and publishes again without a rebuild.
   `packages/tree-sitter-cli/build-deb.sh`.
 - neovim does not depend on it.
 
+## Package: lazygit
+
+- The name and the command are the same as in Debian. Whoever has Debian's package
+  gets this one with a regular `apt upgrade`.
+- lazygit 0.69.0 needs Go 1.27, and Debian 12 has 1.23 in backports. Since 1.21 Go
+  can fetch another version of itself and checks it against Go's public checksum
+  database, so Debian's Go from backports is enough on both releases. The build takes
+  the newest patch release of the version in `go.mod`, for its security fixes.
+- Built without cgo, like the official binary, so it does not
+  depend on the release's glibc.
+- Position-independent, with full RELRO. `_FORTIFY_SOURCE` does not apply, because
+  there is no C code.
+- lazygit can replace its own file, but only in builds marked as official ones, and
+  never in `/usr/bin`. It can still remind the user of a new version before our
+  package has it.
+- Depends on git 2.32 or later, the oldest version it accepts.
+- The license texts of Go and of all linked libraries are inside the package. A
+  library without one stops the build.
+- neovim does not depend on it.
+
 ## Site
 
 - `dists/<codename>/` holds the signed indexes, with by-hash copies.
@@ -214,7 +251,7 @@ that the site is behind and publishes again without a rebuild.
 - Third-party actions are pinned by commit hash, and token permissions are
   minimal.
 - Publishing is automatic, with no manual approval. This is a deliberate choice:
-  if a neovim or tree-sitter release is compromised, it will end up here too.
+  if an upstream release is compromised, it will end up here too.
 
 ## Operations
 
@@ -242,8 +279,8 @@ that the site is behind and publishes again without a rebuild.
 ```
 .github/workflows/debian-12.yml   schedule and manual run for neovim on Debian 12
 .github/workflows/debian-13.yml   the same for Debian 13
-.github/workflows/tree-sitter-cli-debian-12.yml   the same for tree-sitter-cli
-.github/workflows/tree-sitter-cli-debian-13.yml
+.github/workflows/<package>-debian-12.yml   the same for the other packages
+.github/workflows/<package>-debian-13.yml
 .github/workflows/build.yml       check, build, test and release
 .github/workflows/publish.yml     sign, check, deploy and verify
 packages/<package>/build-deb.sh       build one package
@@ -252,6 +289,8 @@ packages/<package>/upstream-tests.sh  the program's own tests
 packages/neovim/packaging/        postinst, prerm; ex, view, vimdiff wrappers
 packages/tree-sitter-cli/control  package fields
 packages/tree-sitter-cli/build-env.sh   compiler flags for the build and the tests
+packages/lazygit/control          package fields
+packages/lazygit/go-env.sh        Go for the build and the tests
 scripts/check-release.sh          what to build and whether to publish
 scripts/tag-prefix.sh             how the release tags of a package start
 scripts/build-repo.sh             build and sign the site

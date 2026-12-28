@@ -41,10 +41,10 @@ sudo apt install neovim</pre>
   </div>
   <p>This replaces Neovim from Debian if it is installed. The first time, <code>apt upgrade</code> alone is not enough: it keeps Debian's version.</p>
 
-  <h2>tree-sitter CLI for nvim-treesitter</h2>
-  <p>The <a href="https://github.com/nvim-treesitter/nvim-treesitter">nvim-treesitter</a> plugin needs the tree-sitter command-line tool 0.26.1 or later. Debian 13 ships 0.22.6, and Debian 12 has no package. The latest version is here too:</p>
+  <h2>Tools for Neovim: tree-sitter CLI and lazygit</h2>
+  <p>The <a href="https://github.com/nvim-treesitter/nvim-treesitter">nvim-treesitter</a> plugin needs the tree-sitter command-line tool 0.26.1 or later. Debian 13 ships 0.22.6. AstroNvim and LazyVim open <a href="https://github.com/jesseduffield/lazygit">lazygit</a> inside the editor. Debian 13 ships 0.50.0. Debian 12 has neither. The latest versions are here too:</p>
   <div class="code">
-<pre>sudo apt install tree-sitter-cli</pre>
+<pre>sudo apt install tree-sitter-cli lazygit</pre>
   </div>
 
   <h2>Update</h2>
@@ -52,7 +52,7 @@ sudo apt install neovim</pre>
 
   <h2>Uninstall</h2>
   <div class="code">
-<pre>sudo apt remove neovim tree-sitter-cli
+<pre>sudo apt remove neovim tree-sitter-cli lazygit
 sudo rm /etc/apt/sources.list.d/debian-neovim.sources /etc/apt/keyrings/debian-neovim.gpg
 sudo apt update</pre>
   </div>
