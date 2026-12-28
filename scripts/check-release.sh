@@ -2,7 +2,7 @@
 # Decide what to build and whether to publish.
 #
 # Usage: check-release.sh UPSTREAM_TAGS OWN_TAGS LIVE REBUILD
-#   UPSTREAM_TAGS  neovim release tags, one per line (v0.13.0)
+#   UPSTREAM_TAGS  release tags of the program, one per line (v0.13.0)
 #   OWN_TAGS       our release tags, one per line (0.13.0-1)
 #   LIVE           release currently served by the apt repository, may be empty
 #   REBUILD        "true" to rebuild the published version with a new revision
@@ -21,7 +21,7 @@ rebuild=$4
 last=$(printf '%s\n%s\n' "$own" "$live" | grep -E "$release_pattern" | sort -V | tail -n 1 || true)
 
 if [ -z "$version" ]; then
-  echo "error: no stable neovim release found" >&2
+  echo "error: no stable upstream release found" >&2
   exit 1
 fi
 

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Install neovim the way the README says. Runs as root in a Debian container.
+# Install the packages the way the README says. Runs as root in a Debian container.
 #
-# Usage: verify-repo.sh BASE_URL RELEASE    (RELEASE looks like 0.13.0-1)
+# Usage: verify-repo.sh BASE_URL PACKAGE=RELEASE...    (neovim=0.13.0-1)
 set -euo pipefail
 
 base_url=${1%/}
-release=$2
+shift
 # shellcheck source=/dev/null
 . /etc/os-release
-expected=$release~deb$VERSION_ID
+packages=("${@%%=*}")
+[ "${#packages[@]}" -gt 0 ] || { echo "error: no packages given" >&2; exit 1; }
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
@@ -16,22 +17,28 @@ apt-get install -qy --no-install-recommends ca-certificates curl
 
 # Every step is chained: "set -e" does not apply inside a condition.
 fetch() {
+  local package release expected candidate
   curl -fsSLo /etc/apt/keyrings/debian-neovim.gpg "$base_url/debian-neovim.gpg" &&
     curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources "$base_url/$VERSION_CODENAME.sources" &&
     apt-get update -q --error-on=any || return
-  candidate=$(apt-cache policy neovim | awk '$1 == "Candidate:" { print $2 }')
-  if [ "$candidate" != "$expected" ]; then
-    echo "error: repository offers '$candidate', expected '$expected'"
-    return 1
-  fi
-  apt-get install -qy --download-only neovim
+  for release in "$@"; do
+    package=${release%%=*}
+    expected=${release#*=}~deb$VERSION_ID
+    candidate=$(apt-cache policy "$package" | awk '$1 == "Candidate:" { print $2 }')
+    # A newer version is fine: another deploy may have finished in the meantime.
+    if [[ $candidate != *"~deb$VERSION_ID" ]] || dpkg --compare-versions "$candidate" lt "$expected"; then
+      echo "error: repository offers $package '$candidate', expected '$expected'"
+      return 1
+    fi
+  done
+  apt-get install -qy --download-only "${packages[@]}"
 }
 
 # GitHub Pages caches each file for ten minutes on its own, so after a deploy
 # the signed index, the package lists and the packages can be out of step.
 timeout=900
 log=$(mktemp)
-until fetch >"$log" 2>&1; do
+until fetch "$@" >"$log" 2>&1; do
   if [ "$SECONDS" -ge "$timeout" ]; then
     cat "$log" >&2
     echo "error: repository is not consistent after $timeout seconds" >&2
@@ -42,11 +49,16 @@ until fetch >"$log" 2>&1; do
 done
 cat "$log"
 
-apt-get install -qy neovim
+apt-get install -qy "${packages[@]}"
 
-installed=$(dpkg-query -W -f '${Version}' neovim)
-[ "$installed" = "$expected" ] || {
-  echo "error: installed $installed" >&2
-  exit 1
-}
-nvim --version | head -n 1
+for package in "${packages[@]}"; do
+  installed=$(dpkg-query -W -f '${Version}' "$package")
+  [[ $installed == *"~deb$VERSION_ID" ]] || {
+    echo "error: installed $package $installed" >&2
+    exit 1
+  }
+  echo "installed $package $installed"
+  dpkg -L "$package" | grep '^/usr/bin/.' | while IFS= read -r command; do
+    "$command" --version | head -n 1
+  done
+done

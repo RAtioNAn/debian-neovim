@@ -23,6 +23,8 @@ jobs:
       actions: write
       contents: write
     with:
+      package: neovim
+      upstream: neovim/neovim
       debian: "12"
       codename: bookworm
       rebuild: ${{ inputs.rebuild || false }}

@@ -23,6 +23,8 @@ jobs:
       actions: write
       contents: write
     with:
+      package: neovim
+      upstream: neovim/neovim
       debian: "13"
       codename: trixie
       rebuild: ${{ inputs.rebuild || false }}
