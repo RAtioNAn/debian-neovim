@@ -1,0 +1,12 @@
+Source: lazygit
+Section: vcs
+Priority: optional
+
+Package: lazygit
+Architecture: any
+Depends: git (>= 1:2.32)
+Homepage: https://github.com/jesseduffield/lazygit
+Description: terminal interface for git
+ lazygit stages files and single lines, commits, rebases, resolves conflicts and
+ manages branches with a few key presses. Neovim distributions such as AstroNvim
+ and LazyVim open it inside the editor.

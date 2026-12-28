@@ -29,6 +29,7 @@ Each package has its own workflow for each Debian release:
 | --- | --- | --- |
 | `neovim` | `debian-13.yml` | `debian-12.yml` |
 | `tree-sitter-cli` | `tree-sitter-cli-debian-13.yml` | `tree-sitter-cli-debian-12.yml` |
+| `lazygit` | `lazygit-debian-13.yml` | `lazygit-debian-12.yml` |
 
 - They run daily and are independent: each checks for a new upstream release,
   builds it, runs the smoke tests and the program's own test suite, and creates its
@@ -68,7 +69,8 @@ listed at the end of the "Upstream tests" step.
 - If the package is at fault, fix it.
 - If the test cannot pass in our container, skip it by its full name and write down
   the reason. neovim has a list for this in `packages/neovim/upstream-tests.sh`.
-  tree-sitter skips nothing so far; `cargo test` takes `-- --skip NAME`.
+  The other two skip nothing so far. `cargo test` takes `-- --skip NAME`, and
+  `go test` takes `-skip NAME`.
 
 ## When tree-sitter-cli does not build
 
@@ -78,11 +80,22 @@ listed at the end of the "Upstream tests" step.
 - **"has no license file".** A new library came without one. Check its license and
   add its name to `no_license_file` in `packages/tree-sitter-cli/build-deb.sh`.
 
+## When lazygit does not build
+
+- **Debian 12 has no backports any more.** `apt` then reports that the repository has
+  no Release file. Use `archive.debian.org` in `packages/lazygit/go-env.sh`, or take
+  Go from the official `golang` image for the same Debian release.
+- **Go cannot be fetched.** It comes from `proxy.golang.org`. Try again later.
+- **"has no license file".** A new library came without one. Check its license and
+  make an exception in `packages/lazygit/build-deb.sh`, as `tree-sitter-cli` does.
+- **It needs a newer git than Debian 12 has.** The smoke tests stop the release. The
+  site keeps the last version that works.
+
 ## Local builds
 
-The scripts run in a plain Debian container of the target release. For
-`tree-sitter-cli` the directory, the version and the commit are different, the rest
-is the same:
+The scripts run in a plain Debian container of the target release. For the other
+packages the directory, the version and the commit are different, the rest is the
+same:
 
 ```bash
 docker run --rm -e MAINTAINER="Me <me@example.com>" -v src:/src -v "$PWD:/w" -w /w debian:13 \
