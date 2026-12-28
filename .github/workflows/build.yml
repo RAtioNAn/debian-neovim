@@ -51,6 +51,7 @@ jobs:
       release: ${{ steps.check.outputs.release }}
       tag_prefix: ${{ steps.check.outputs.tag_prefix }}
       publish: ${{ steps.check.outputs.publish }}
+      upstream_tag: ${{ steps.check.outputs.upstream_tag }}
       commit: ${{ steps.commit.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,14 +73,18 @@ jobs:
           own=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
             --exclude-drafts --json tagName --jq '.[].tagName' | sed -n "s/^$prefix//p")
           live=$(curl -fsS "https://${OWNER,,}.github.io/$REPO/$CODENAME.$PACKAGE.version" || true)
-          scripts/check-release.sh "$upstream" "$own" "$live" "$REBUILD" | tee -a "$GITHUB_OUTPUT"
+          decision=$(scripts/check-release.sh "$upstream" "$own" "$live" "$REBUILD")
+          version=$(sed -n 's/^version=//p' <<<"$decision")
+          # Some projects write v0.13.0, others 0.13.0.
+          tag=$(grep -xF -e "v$version" -e "$version" <<<"$upstream" | head -n 1 || true)
+          printf '%s\nupstream_tag=%s\n' "$decision" "$tag" | tee -a "$GITHUB_OUTPUT"
       - id: commit
         if: steps.check.outputs.build == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.check.outputs.version }}
+          TAG: ${{ steps.check.outputs.upstream_tag }}
         run: |
-          commit=$(gh api "repos/$UPSTREAM/commits/v$VERSION" --jq .sha)
+          commit=$(gh api "repos/$UPSTREAM/commits/${TAG:?no upstream tag}" --jq .sha)
           echo "commit=$commit" | tee -a "$GITHUB_OUTPUT"
 
   package:
@@ -143,13 +148,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ needs.check.outputs.release }}
           TAG_PREFIX: ${{ needs.check.outputs.tag_prefix }}
-          VERSION: ${{ needs.check.outputs.version }}
+          UPSTREAM_TAG: ${{ needs.check.outputs.upstream_tag }}
           # The repository page shows one release as the latest. Keep it neovim's.
           LATEST: ${{ inputs.package == 'neovim' }}
         run: |
           gh release create "$TAG_PREFIX$RELEASE" debs/*.deb --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "$PACKAGE $RELEASE for Debian $DEBIAN" \
-            --latest="$LATEST" --notes "Built from https://github.com/$UPSTREAM/releases/tag/v$VERSION"
+            --latest="$LATEST" --notes "Built from https://github.com/$UPSTREAM/releases/tag/$UPSTREAM_TAG"
 
   # GitHub disables schedules after 60 days without repository activity, and
   # upstream releases can be further apart. Re-enabling resets that timer.
