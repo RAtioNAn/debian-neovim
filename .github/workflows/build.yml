@@ -1,9 +1,17 @@
-# Build, test and release packages for one Debian release.
+# Build, test and release one package for one Debian release.
 name: build
 
 on:
   workflow_call:
     inputs:
+      package:
+        description: Package name, also its directory in packages/
+        type: string
+        required: true
+      upstream:
+        description: GitHub repository to take releases from, e.g. "neovim/neovim"
+        type: string
+        required: true
       debian:
         description: Debian version, e.g. "13"
         type: string
@@ -27,6 +35,8 @@ defaults:
     shell: bash
 
 env:
+  PACKAGE: ${{ inputs.package }}
+  UPSTREAM: ${{ inputs.upstream }}
   DEBIAN: ${{ inputs.debian }}
 
 jobs:
@@ -39,6 +49,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
       revision: ${{ steps.check.outputs.revision }}
       release: ${{ steps.check.outputs.release }}
+      tag_prefix: ${{ steps.check.outputs.tag_prefix }}
       publish: ${{ steps.check.outputs.publish }}
       commit: ${{ steps.commit.outputs.commit }}
     steps:
@@ -54,11 +65,13 @@ jobs:
           CODENAME: ${{ inputs.codename }}
           REBUILD: ${{ inputs.rebuild }}
         run: |
-          upstream=$(gh api 'repos/neovim/neovim/releases?per_page=100' \
+          prefix=$(scripts/tag-prefix.sh "$PACKAGE" "$DEBIAN")
+          echo "tag_prefix=$prefix" | tee -a "$GITHUB_OUTPUT"
+          upstream=$(gh api "repos/$UPSTREAM/releases?per_page=100" \
             --jq '.[] | select((.draft or .prerelease) | not) | .tag_name')
           own=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
-            --exclude-drafts --json tagName --jq '.[].tagName' | sed -n "s/^deb$DEBIAN-//p")
-          live=$(curl -fsS "https://${OWNER,,}.github.io/$REPO/$CODENAME.version" || true)
+            --exclude-drafts --json tagName --jq '.[].tagName' | sed -n "s/^$prefix//p")
+          live=$(curl -fsS "https://${OWNER,,}.github.io/$REPO/$CODENAME.$PACKAGE.version" || true)
           scripts/check-release.sh "$upstream" "$own" "$live" "$REBUILD" | tee -a "$GITHUB_OUTPUT"
       - id: commit
         if: steps.check.outputs.build == 'true'
@@ -66,7 +79,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.check.outputs.version }}
         run: |
-          commit=$(gh api "repos/neovim/neovim/commits/v$VERSION" --jq .sha)
+          commit=$(gh api "repos/$UPSTREAM/commits/v$VERSION" --jq .sha)
           echo "commit=$commit" | tee -a "$GITHUB_OUTPUT"
 
   package:
@@ -95,18 +108,18 @@ jobs:
           MAINTAINER: ${{ github.repository_owner }} <${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com>
         run: |
           docker run --rm -e MAINTAINER -v src:/src -v "$PWD:/w" -w /w "debian:$DEBIAN" \
-            scripts/build-deb.sh "$VERSION" "$COMMIT" "$REVISION" out /src
+            "packages/$PACKAGE/build-deb.sh" "$VERSION" "$COMMIT" "$REVISION" out /src
       - name: Smoke tests
         run: |
           for mode in clean upgrade; do
             docker run --rm -v "$PWD:/w:ro" -w /w "debian:$DEBIAN" \
-              scripts/smoke-test.sh "$mode" "$VERSION" out/*.deb
+              "packages/$PACKAGE/smoke-test.sh" "$mode" "$VERSION" out/*.deb
           done
-      - name: Neovim tests
+      - name: Upstream tests
         timeout-minutes: 20
         run: |
           docker run --rm --init --network host -v src:/src -v "$PWD:/w:ro" -w /w \
-            "debian:$DEBIAN" scripts/test-neovim.sh /src
+            "debian:$DEBIAN" "packages/$PACKAGE/upstream-tests.sh" /src
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb-${{ matrix.arch }}
@@ -129,14 +142,17 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ needs.check.outputs.release }}
+          TAG_PREFIX: ${{ needs.check.outputs.tag_prefix }}
           VERSION: ${{ needs.check.outputs.version }}
+          # The repository page shows one release as the latest. Keep it neovim's.
+          LATEST: ${{ inputs.package == 'neovim' }}
         run: |
-          gh release create "deb$DEBIAN-$RELEASE" debs/*.deb --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "neovim $RELEASE for Debian $DEBIAN" \
-            --notes "Built from https://github.com/neovim/neovim/releases/tag/v$VERSION"
+          gh release create "$TAG_PREFIX$RELEASE" debs/*.deb --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "$PACKAGE $RELEASE for Debian $DEBIAN" \
+            --latest="$LATEST" --notes "Built from https://github.com/$UPSTREAM/releases/tag/v$VERSION"
 
   # GitHub disables schedules after 60 days without repository activity, and
-  # neovim releases can be further apart. Re-enabling resets that timer.
+  # upstream releases can be further apart. Re-enabling resets that timer.
   keepalive:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-24.04
@@ -145,4 +161,7 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/debian-$DEBIAN.yml/enable"
+        # The ref names the workflow that was started, not this file.
+        run: |
+          workflow=$(basename "${GITHUB_WORKFLOW_REF%@*}")
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/enable"

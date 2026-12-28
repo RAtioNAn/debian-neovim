@@ -15,7 +15,11 @@ upstream release. This project is not affiliated with Neovim or Debian.
 A build is released only after it passes smoke tests and
 [Neovim's own test suite](https://github.com/neovim/neovim/tree/master/test) on
 the Debian release and architecture it is for. The few tests that are skipped,
-and why, are listed in [`scripts/test-neovim.sh`](scripts/test-neovim.sh).
+and why, are listed in
+[`packages/neovim/upstream-tests.sh`](packages/neovim/upstream-tests.sh).
+
+The repository also has the
+[`tree-sitter` command-line tool](#tree-sitter-cli), which `nvim-treesitter` needs.
 
 ## Install
 
@@ -38,9 +42,25 @@ When you upgrade Debian 12 to 13, run the second `curl` command again.
 Signing key fingerprint:
 `57F5 A8DB 4FE1 955F 6244 A47C 3F4C 8658 AA36 FA70`
 
+## tree-sitter CLI
+
+The [`nvim-treesitter`](https://github.com/nvim-treesitter/nvim-treesitter) plugin,
+which AstroNvim and LazyVim use, installs its parsers with the
+[tree-sitter CLI](https://github.com/tree-sitter/tree-sitter) 0.26.1 or later.
+Debian 13 ships 0.22.6, Debian 12 has no package, and the official binary does not
+start on Debian 12. After the steps above:
+
+```bash
+sudo apt install tree-sitter-cli
+```
+
+It is built from source, tested with its own test suite and updated the same way as
+Neovim. If `tree-sitter-cli` from Debian is installed, a regular `apt upgrade`
+replaces it.
+
 ## Older versions
 
-The repository keeps the last three builds:
+The repository keeps the last three builds of each package:
 
 ```bash
 apt list -a neovim
@@ -50,7 +70,7 @@ sudo apt install neovim=<version>
 ## Uninstall
 
 ```bash
-sudo apt remove neovim
+sudo apt remove neovim tree-sitter-cli
 sudo rm /etc/apt/sources.list.d/debian-neovim.sources /etc/apt/keyrings/debian-neovim.gpg
 sudo apt update
 ```

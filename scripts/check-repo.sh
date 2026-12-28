@@ -10,14 +10,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 checked=0
-for file in "$site"/*.version; do
-  [ -e "$file" ] || continue
-  codename=$(basename "$file" .version)
-  release=$(<"$file")
+for dist in "$site"/dists/*; do
+  codename=$(basename "$dist")
 
   # apt reads only one copy of each index, so compare all of them, by-hash too.
   (
-    cd "$site/dists/$codename"
+    cd "$dist"
     awk '/^[^ ]/ { hashes = $1 == "SHA256:"; next }
       hashes {
         print $1 "  " $3
@@ -46,18 +44,23 @@ CONF
     export APT_CONFIG=$dir/apt.conf
 
     apt-get update -q --error-on=any
-    candidate=$(apt-cache policy neovim | awk '$1 == "Candidate:" { print $2 }')
-    if [ "${candidate%~deb*}" != "$release" ]; then
-      echo "error: $codename $arch offers '$candidate', expected '$release'" >&2
-      exit 1
-    fi
-    (cd "$dir" && apt-get download -q "neovim=$candidate")
-    echo "ok: $codename $arch $candidate"
-    checked=$((checked + 1))
+    for file in "$site/$codename".*.version; do
+      package=$(basename "$file" .version)
+      package=${package#"$codename."}
+      release=$(<"$file")
+      candidate=$(apt-cache policy "$package" | awk '$1 == "Candidate:" { print $2 }')
+      if [ "${candidate%~deb*}" != "$release" ]; then
+        echo "error: $codename $arch offers $package '$candidate', expected '$release'" >&2
+        exit 1
+      fi
+      (cd "$dir" && apt-get download -q "$package=$candidate")
+      echo "ok: $codename $arch $package $candidate"
+      checked=$((checked + 1))
+    done
   done
 done
 
 if [ "$checked" -eq 0 ]; then
-  echo "error: no Debian release in $site" >&2
+  echo "error: no packages in $site" >&2
   exit 1
 fi

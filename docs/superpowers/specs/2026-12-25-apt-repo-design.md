@@ -10,6 +10,10 @@ and we could not find a free apt repository with a recent version. We need a
 public repository from which anyone can install the latest stable neovim with
 plain `apt`.
 
+`tree-sitter-cli` was added on 2026-12-28. The `nvim-treesitter` plugin needs 0.26.1
+or later, Debian 13 ships 0.22.6, and Debian 12 has no package. The official binary
+needs glibc 2.39, so it does not start on Debian 12 with its 2.36.
+
 ## Goals
 
 - A new stable release appears in the repository within a day, with no manual
@@ -42,25 +46,39 @@ Two Debian releases:
 - **One build on Debian 12 for both.** Half as many builds, but a failure on 12
   would hold up 13 as well.
 
+Two packages:
+
+- **Separate pipelines for tree-sitter-cli (chosen).** Its own runs, schedule and
+  rebuilds. A failure does not turn neovim's run red.
+- **Both packages in one run per Debian release.** Fewer workflows, but the runs of
+  two unrelated programs would be mixed.
+- **A second repository.** A second key, site and install command for the same
+  people.
+
 Publishing is shared either way, because GitHub Pages replaces the whole site on
 every deploy.
 
 ## How it works
 
-`debian-12.yml` and `debian-13.yml` run once a day and by hand. Each calls
+There is one workflow for each package and Debian release: `debian-12.yml` and
+`debian-13.yml` for neovim, `tree-sitter-cli-debian-12.yml` and
+`tree-sitter-cli-debian-13.yml`. They run once a day and by hand. Each calls
 `build.yml` and then, if there is something to publish, `publish.yml`.
 
-`build.yml`, for one Debian release:
+`build.yml`, for one package and one Debian release:
 
-1. **check.** Takes the latest stable neovim release and compares it with our own
+1. **check.** Takes the latest stable upstream release and compares it with our own
    releases and with the version on the site. Nothing new: stop. The tag is
    resolved to a commit hash right away, and both architectures are then built
    from that same commit.
 2. **package** (amd64 and arm64, native runners, a container of the target Debian
-   release). `make CMAKE_BUILD_TYPE=Release` with translations and Debian's
-   hardening flags, then `cpack -G DEB`. Then two sets of tests, both required.
+   release). Builds the package, then runs two sets of tests, both required: smoke
+   tests of the package in clean containers, and upstream's own test suite on the
+   source tree the package was built from. A failure stops the release, and the site
+   keeps serving the previous build.
 
-   Smoke tests of the package, in clean containers:
+   **neovim** is built with `make CMAKE_BUILD_TYPE=Release`, with translations and
+   Debian's hardening flags, then packed with `cpack -G DEB`. Smoke tests:
    - installation on a clean system, with the expected version;
    - `nvim --headless` runs Lua, loads every treesitter parser in the package, and
      edits and saves a file;
@@ -70,25 +88,39 @@ every deploy.
    - all six commands start `nvim`, and no links to it are left after removal;
    - no `rvim` or `rview` link is left from Debian 12's package.
 
-   neovim's own `unittest`, `oldtest` and `functionaltest`, on the source tree the
-   package was built from. neovim's CI runs them too, but not with Debian's
-   libraries and hardening flags. Tests that cannot pass here for reasons outside
-   the package are listed by name, with the reason, in `scripts/test-neovim.sh`.
-   A failure stops the release, and the site keeps serving the previous build.
-3. **release.** Puts both `.deb` files in a GitHub release such as
-   `deb13-0.13.0-1`.
+   Its own suites are `unittest`, `oldtest` and `functionaltest`. neovim's CI runs
+   them too, but not with Debian's libraries and hardening flags. Tests that cannot
+   pass here for reasons outside the package are listed by name, with the reason, in
+   `packages/neovim/upstream-tests.sh`.
+
+   **tree-sitter-cli** is built with `cargo build --release --locked` and Debian's
+   `rustc-web`, then packed with `dpkg-deb`. Smoke tests:
+   - installation on a clean system and, on Debian 13, over Debian's package;
+   - a small grammar goes through `generate`, `build` and `parse` with nothing
+     installed besides the package and what `apt` brings with it;
+   - bash and zsh complete `tree-sitter`;
+   - full RELRO and `_FORTIFY_SOURCE` are on, and the licenses are in place;
+   - nothing is left after removal.
+
+   Its own suite is `cargo test --release --workspace`, after downloading and
+   generating the grammars it needs. All tests run, none is skipped.
+3. **release.** Puts both `.deb` files in a GitHub release such as `deb13-0.13.0-1`
+   or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
+   because it was the only one at first. The repository page always shows a neovim
+   release as the latest.
 4. **keepalive** (scheduled runs only). See Operations.
 
 `publish.yml`, for all Debian releases together:
 
-1. **pages.** Takes the last three builds of each Debian release from GitHub
-   Releases, builds the indexes and signs them. Checks the result with `apt`
+1. **pages.** Takes the last three builds of each package for each Debian release
+   from GitHub Releases, builds the indexes and signs them. Checks the result with `apt`
    before the upload: checksums of every index, the signature, the offered
-   version and a package download for each Debian release and architecture. Then
-   deploys to GitHub Pages.
-2. **verify.** Installs neovim in a clean container of each Debian release, on
+   version and a download of each package for each Debian release and architecture.
+   Then deploys to GitHub Pages.
+2. **verify.** Installs all packages in a clean container of each Debian release, on
    both architectures, from the real address. It first waits up to 15 minutes for
-   the CDN to serve a consistent set of files.
+   the CDN to serve a consistent set of files. A newer version than expected is
+   fine, because another pipeline may have published in the meantime.
 
 GitHub Releases are the main record of what has been built, and the site is built
 from them from scratch every time. If a deploy fails, the next daily run sees
@@ -103,14 +135,14 @@ that the site is behind and publishes again without a rebuild.
   At the same version and revision, `~deb13` counts as newer than `~deb12`, so
   upgrading Debian also upgrades neovim. The two pipelines number their revisions
   separately; if Debian 12 is ahead, its package stays until the next version.
-- A new neovim version starts at revision 1. A manual rebuild takes the next
-  revision.
+- A new upstream version starts at revision 1. A manual rebuild takes the next
+  revision. The packages are numbered separately.
 - A version lower than the published one is never built.
 - The revision continues from the higher of our latest release and the version on
   the site. Releases are immutable, so the tag of a deleted one cannot be used
   again; starting from 1 would fail on every run.
 
-## Package
+## Package: neovim
 
 - Named `neovim`, with `Conflicts`, `Replaces` and `Provides` on
   `neovim-runtime`.
@@ -129,6 +161,25 @@ that the site is behind and publishes again without a rebuild.
 - Built with `dpkg-buildflags` and `hardening=+all`, like Debian's package. This
   adds `_FORTIFY_SOURCE` and full RELRO to neovim's own flags; `-O3` and LTO stay.
 
+## Package: tree-sitter-cli
+
+- The name and the command, `tree-sitter`, are the same as in Debian. Whoever has
+  Debian's package gets this one with a regular `apt upgrade`.
+- The Rust compiler is Debian's `rustc-web`, which Debian keeps recent for its
+  browsers: 1.96 on both releases, tree-sitter 0.27.3 needs 1.90. The normal `rustc`
+  is too old on both.
+- Built on each Debian release, it needs only that release's glibc. The official
+  binary refers to two functions from glibc 2.39, because it is built on a newer
+  system.
+- Recommends a C compiler, because building a parser needs one. Only suggests
+  Node.js: `nvim-treesitter` uses the JavaScript engine built into the tool.
+- The C parts are built with Debian's hardening flags. Rust's defaults already give
+  a position-independent executable with full RELRO.
+- The license texts of the Rust libraries linked into the binary are inside the
+  package. A library without one stops the build unless it is listed in
+  `packages/tree-sitter-cli/build-deb.sh`.
+- neovim does not depend on it.
+
 ## Site
 
 - `dists/<codename>/` holds the signed indexes, with by-hash copies.
@@ -137,7 +188,7 @@ that the site is behind and publishes again without a rebuild.
 - `<codename>.sources` is the apt source for that Debian release, and
   `debian-neovim.gpg` is the public key. `debian-neovim.sources` is a copy of
   `trixie.sources`, kept because the first instructions used that name.
-- `<codename>.version` is the newest version on the site.
+- `<codename>.<package>.version` is the newest version of a package on the site.
 - `index.html` has the same install and uninstall commands as the README. Its
   title and texts name the Debian releases and the Neovim versions Debian ships,
   because people search for those. The address in the install commands
@@ -151,7 +202,7 @@ that the site is behind and publishes again without a rebuild.
 
 - A separate GPG key used only for this repository. It is a secret of the
   `github-pages` environment, which only `master` can use, and a single job,
-  `pages`, sees it. That job does not run any neovim code.
+  `pages`, sees it. That job does not run any code from the packages.
 - The fingerprint of the key is in `publish.yml`, and any other key is refused.
   A replaced key would break `apt update` for everyone already using the
   repository.
@@ -163,12 +214,12 @@ that the site is behind and publishes again without a rebuild.
 - Third-party actions are pinned by commit hash, and token permissions are
   minimal.
 - Publishing is automatic, with no manual approval. This is a deliberate choice:
-  if a neovim release is compromised, it will end up here too.
+  if a neovim or tree-sitter release is compromised, it will end up here too.
 
 ## Operations
 
 - GitHub disables schedules after 60 days without activity, and the gaps between
-  neovim releases can be longer. Every scheduled run re-enables its own workflow
+  upstream releases can be longer. Every scheduled run re-enables its own workflow
   through the API.
 - Failures are reported by GitHub's standard email.
 - A bad build is replaced by a rebuild, not by deleting its release.
@@ -180,6 +231,8 @@ that the site is behind and publishes again without a rebuild.
   later helps.
 - When the same version is published again, `verify` cannot tell a complete old
   copy in the CDN from the new one.
+- GitHub keeps only one deploy waiting. If three meet, the one in the middle is
+  cancelled and its run is not green. The last one publishes everything.
 - If the newest release is deleted and the site is deployed before the next
   build, the version is gone from both places. Numbering then starts from 1, and
   the run fails on a used tag.
@@ -187,18 +240,23 @@ that the site is behind and publishes again without a rebuild.
 ## Structure
 
 ```
-.github/workflows/debian-12.yml   schedule and manual run for Debian 12
+.github/workflows/debian-12.yml   schedule and manual run for neovim on Debian 12
 .github/workflows/debian-13.yml   the same for Debian 13
+.github/workflows/tree-sitter-cli-debian-12.yml   the same for tree-sitter-cli
+.github/workflows/tree-sitter-cli-debian-13.yml
 .github/workflows/build.yml       check, build, test and release
 .github/workflows/publish.yml     sign, check, deploy and verify
+packages/<package>/build-deb.sh       build one package
+packages/<package>/smoke-test.sh      test one package
+packages/<package>/upstream-tests.sh  the program's own tests
+packages/neovim/packaging/        postinst, prerm; ex, view, vimdiff wrappers
+packages/tree-sitter-cli/control  package fields
+packages/tree-sitter-cli/build-env.sh   compiler flags for the build and the tests
 scripts/check-release.sh          what to build and whether to publish
-scripts/build-deb.sh              build one package
-scripts/smoke-test.sh             test one package
-scripts/test-neovim.sh            neovim's own tests
+scripts/tag-prefix.sh             how the release tags of a package start
 scripts/build-repo.sh             build and sign the site
 scripts/check-repo.sh             check the site before it goes live
 scripts/verify-repo.sh            install from the live site
-packaging/                        postinst, prerm; ex, view, vimdiff wrappers
 tests/check-release.sh            unit tests for check-release.sh
 web/index.html                    landing page
 web/google4fc461ecab7b6a6d.html   Google Search Console ownership file

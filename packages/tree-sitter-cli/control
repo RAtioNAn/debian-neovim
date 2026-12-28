@@ -1,0 +1,17 @@
+Source: tree-sitter-cli
+Section: devel
+Priority: optional
+
+Package: tree-sitter-cli
+Architecture: any
+Depends: ${shlibs:Depends}
+Recommends: gcc | c-compiler
+Suggests: nodejs
+Homepage: https://tree-sitter.github.io/tree-sitter/
+Description: command-line tool for Tree-sitter parsers
+ Tree-sitter builds a syntax tree of a source file and keeps it up to date while
+ the file is edited. This tool generates, builds and tests its parsers. Neovim's
+ nvim-treesitter plugin uses it to install them.
+ .
+ Building a parser needs a C compiler. Node.js is needed only to generate one
+ from grammar.js without --js-runtime native.

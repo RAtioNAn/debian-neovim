@@ -34,8 +34,10 @@ if [ "$fingerprint" != "$SIGNING_KEY_FINGERPRINT" ]; then
 fi
 
 # Name files after the package fields: GitHub replaces "~" in asset names.
+# The newest version of each package, by "debian package".
 declare -A newest=()
 while IFS= read -r deb; do
+  package=$(dpkg-deb -f "$deb" Package)
   version=$(dpkg-deb -f "$deb" Version)
   debian=${version##*~deb}
   codename=${codenames[$debian]:-}
@@ -44,9 +46,10 @@ while IFS= read -r deb; do
     exit 1
   fi
   mkdir -p "$out/pool/$codename"
-  cp "$deb" "$out/pool/$codename/neovim_${version}_$(dpkg-deb -f "$deb" Architecture).deb"
-  if [ -z "${newest[$debian]:-}" ] || dpkg --compare-versions "$version" gt "${newest[$debian]}"; then
-    newest[$debian]=$version
+  cp "$deb" "$out/pool/$codename/${package}_${version}_$(dpkg-deb -f "$deb" Architecture).deb"
+  key="$debian $package"
+  if [ -z "${newest[$key]:-}" ] || dpkg --compare-versions "$version" gt "${newest[$key]}"; then
+    newest[$key]=$version
   fi
 done < <(find "$debs" -type f -name '*.deb')
 if [ "${#newest[@]}" -eq 0 ]; then
@@ -56,20 +59,30 @@ fi
 
 cd "$out"
 versions=
-for debian in $(printf '%s\n' "${!newest[@]}" | sort -rn); do
+while read -r debian package; do
   codename=${codenames[$debian]}
-  version=${newest[$debian]}
+  version=${newest["$debian $package"]}
+  for arch in $architectures; do
+    if [ ! -f "pool/$codename/${package}_${version}_$arch.deb" ]; then
+      echo "error: $package $version has no $arch package" >&2
+      exit 1
+    fi
+  done
+  echo "${version%~deb*}" >"$codename.$package.version"
+  if [ "$package" = neovim ]; then
+    versions="$versions${versions:+ · }Debian $debian: ${version%-*}"
+  fi
+done < <(printf '%s\n' "${!newest[@]}" | sort -rn)
+
+for pool in pool/*; do
+  codename=${pool#pool/}
   dist=dists/$codename
 
   for arch in $architectures; do
-    if [ ! -f "pool/$codename/neovim_${version}_$arch.deb" ]; then
-      echo "error: $version has no $arch package" >&2
-      exit 1
-    fi
     dir=$dist/main/binary-$arch
     # by-hash keeps clients consistent while the CDN still caches older indexes.
     mkdir -p "$dir/by-hash/SHA256"
-    apt-ftparchive --arch "$arch" packages "pool/$codename" >"$dir/Packages"
+    apt-ftparchive --arch "$arch" packages "$pool" >"$dir/Packages"
     gzip -9nk "$dir/Packages"
     for index in "$dir/Packages" "$dir/Packages.gz"; do
       cp "$index" "$dir/by-hash/SHA256/$(sha256sum "$index" | cut -d' ' -f1)"
@@ -97,8 +110,6 @@ Suites: $codename
 Components: main
 Signed-By: /etc/apt/keyrings/$name.gpg
 SOURCES
-  echo "${version%~deb*}" >"$codename.version"
-  versions="$versions${versions:+ · }Debian $debian: ${version%-*}"
 done
 
 # The first instructions for Debian 13 used this name.

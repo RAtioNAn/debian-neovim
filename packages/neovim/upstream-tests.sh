@@ -3,7 +3,7 @@
 # of the Debian release it was built for, with --network host: in Docker's own
 # network localhost has no IPv6 address, and one test needs it.
 #
-# Usage: test-neovim.sh SRC_DIR
+# Usage: upstream-tests.sh SRC_DIR
 #   SRC_DIR  source tree left by build-deb.sh, at the path it was built in
 set -euo pipefail
 

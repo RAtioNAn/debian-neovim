@@ -23,49 +23,73 @@
 
 ## Workflows
 
-- `debian-12.yml` and `debian-13.yml` run daily and are independent: each checks
-  for a new Neovim release, builds it, runs the smoke tests and Neovim's own test
-  suite, and creates its own GitHub release (`deb13-0.13.0-1`). To rebuild the
-  current version with a new package revision, run one by hand with `rebuild`
-  enabled.
-- `build.yml` holds the steps they share.
-- `publish.yml` signs and deploys the site with the newest packages for every
-  Debian release. Both workflows call it; run it by hand after changing
-  `web/index.html`.
+Each package has its own workflow for each Debian release:
+
+| | Debian 13 | Debian 12 |
+| --- | --- | --- |
+| `neovim` | `debian-13.yml` | `debian-12.yml` |
+| `tree-sitter-cli` | `tree-sitter-cli-debian-13.yml` | `tree-sitter-cli-debian-12.yml` |
+
+- They run daily and are independent: each checks for a new upstream release,
+  builds it, runs the smoke tests and the program's own test suite, and creates its
+  own GitHub release (`deb13-0.13.0-1`, `tree-sitter-cli-deb13-0.27.3-1`). To
+  rebuild the current version with a new package revision, run one by hand with
+  `rebuild` enabled.
+- `build.yml` holds the steps they share. What differs between the packages is in
+  `packages/<package>/`.
+- `publish.yml` signs and deploys the site with the last builds of all packages.
+  Every workflow calls it; run it by hand after changing `web/index.html`. When
+  three deploys meet, GitHub cancels the one in the middle. Nothing is lost: the
+  last one takes all releases.
 
 To replace a bad build, rebuild it instead of deleting its release. The tag of a
 deleted release can never be used again. The next run skips past it only while
 the site still serves that build, and the site drops it on the next deploy.
 
-To drop a Debian release, delete its workflow and remove it from
+To drop a Debian release, delete its workflows and remove it from
 `DEBIAN_RELEASES` in `publish.yml`. Debian 12 has LTS until 30 June 2028.
 
-To add one, copy a workflow and add the release to `DEBIAN_RELEASES` and to
+To add one, copy the workflows and add the release to `DEBIAN_RELEASES` and to
 `codenames` in `scripts/build-repo.sh`.
 
 In both cases update the texts in `README.md` and `web/index.html`. They name the
-Debian releases, and the page also names the Neovim version each one ships.
+Debian releases and the versions each one ships.
 
-## When neovim's tests stop a release
+To add a package, create `packages/<package>/` with `build-deb.sh`, `smoke-test.sh`
+and `upstream-tests.sh`, copy the workflows, and add it to `PACKAGES` in
+`publish.yml`.
+
+## When upstream's tests stop a release
 
 Nothing is published, and the site keeps the previous build. The failed tests are
-listed at the end of the "Neovim tests" step.
+listed at the end of the "Upstream tests" step.
 
 - To rule out a random failure, use "Re-run failed jobs".
 - If the package is at fault, fix it.
-- If the test cannot pass in our container, add its full name and the reason to
-  the list in `scripts/test-neovim.sh`.
+- If the test cannot pass in our container, skip it by its full name and write down
+  the reason. neovim has a list for this in `packages/neovim/upstream-tests.sh`.
+  tree-sitter skips nothing so far; `cargo test` takes `-- --skip NAME`.
+
+## When tree-sitter-cli does not build
+
+- **It needs a newer Rust.** Debian updates `rustc-web` for its browsers, but not on
+  our schedule. Wait for the update, or build in the official `rust` image for the
+  same Debian release.
+- **"has no license file".** A new library came without one. Check its license and
+  add its name to `no_license_file` in `packages/tree-sitter-cli/build-deb.sh`.
 
 ## Local builds
 
-The scripts run in a plain Debian container of the target release:
+The scripts run in a plain Debian container of the target release. For
+`tree-sitter-cli` the directory, the version and the commit are different, the rest
+is the same:
 
 ```bash
 docker run --rm -e MAINTAINER="Me <me@example.com>" -v src:/src -v "$PWD:/w" -w /w debian:13 \
-  scripts/build-deb.sh 0.13.0 16d7f0183c8213197910de9c444f7e918d30cf30 1 out /src
+  packages/neovim/build-deb.sh 0.13.0 16d7f0183c8213197910de9c444f7e918d30cf30 1 out /src
 docker run --rm -v "$PWD:/w" -w /w debian:13 \
-  sh -c 'scripts/smoke-test.sh clean 0.13.0 out/*.deb'
+  sh -c 'packages/neovim/smoke-test.sh clean 0.13.0 out/*.deb'
 docker run --rm --init --network host -v src:/src -v "$PWD:/w" -w /w debian:13 \
-  scripts/test-neovim.sh /src
+  packages/neovim/upstream-tests.sh /src
 docker volume rm src
 ```

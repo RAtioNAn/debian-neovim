@@ -1,4 +1,5 @@
-# Publish the apt repository with the newest packages for every Debian release.
+# Publish the apt repository: the last builds of every package for every Debian
+# release.
 # GitHub Pages replaces the whole site on each deploy, so this part is shared.
 name: publish
 
@@ -14,11 +15,13 @@ defaults:
 
 env:
   DEBIAN_RELEASES: "13 12"
+  PACKAGES: neovim tree-sitter-cli
   # Also in README.md. Users trust this key; replacing it breaks their updates.
   SIGNING_KEY_FINGERPRINT: 57F5A8DB4FE1955F6244A47C3F4C8658AA36FA70
 
 jobs:
-  # The only job that sees the signing key. It never runs neovim code.
+  # The only job that sees the signing key. It never runs code from
+  # the packages.
   pages:
     runs-on: ubuntu-24.04
     permissions:
@@ -44,7 +47,7 @@ jobs:
           REPO: ${{ github.event.repository.name }}
         run: echo "base_url=https://${OWNER,,}.github.io/$REPO" >>"$GITHUB_OUTPUT"
       - id: download
-        name: Download the last three builds for each Debian release
+        name: Download the last three builds of each package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -52,15 +55,21 @@ jobs:
             --exclude-drafts --json tagName --jq '.[].tagName')
           targets='[]'
           for debian in $DEBIAN_RELEASES; do
-            builds=$(sed -nE "s/^deb$debian-([0-9]+\.[0-9]+\.[0-9]+-[0-9]+)$/\1/p" <<<"$tags" |
-              sort -rV | sed -n '1,3p')
-            [ -n "$builds" ] || continue
-            for build in $builds; do
-              gh release download "deb$debian-$build" --repo "$GITHUB_REPOSITORY" \
-                --pattern '*.deb' --dir "debs/deb$debian-$build"
+            newest=
+            for package in $PACKAGES; do
+              prefix=$(scripts/tag-prefix.sh "$package" "$debian")
+              builds=$(sed -nE "s/^$prefix([0-9]+\.[0-9]+\.[0-9]+-[0-9]+)$/\1/p" <<<"$tags" |
+                sort -rV | sed -n '1,3p')
+              [ -n "$builds" ] || continue
+              for build in $builds; do
+                gh release download "$prefix$build" --repo "$GITHUB_REPOSITORY" \
+                  --pattern '*.deb' --dir "debs/$prefix$build"
+              done
+              newest="$newest $package=${builds%%$'\n'*}"
             done
-            targets=$(jq -c --arg debian "$debian" --arg release "${builds%%$'\n'*}" \
-              '. + [{debian: $debian, release: $release}]' <<<"$targets")
+            [ -n "$newest" ] || continue
+            targets=$(jq -c --arg debian "$debian" --arg releases "${newest# }" \
+              '. + [{debian: $debian, releases: $releases}]' <<<"$targets")
           done
           echo "targets=$targets" | tee -a "$GITHUB_OUTPUT"
       - name: Build and sign the repository
@@ -95,7 +104,8 @@ jobs:
       - env:
           BASE_URL: ${{ needs.pages.outputs.base_url }}
           DEBIAN: ${{ matrix.target.debian }}
-          RELEASE: ${{ matrix.target.release }}
+          RELEASES: ${{ matrix.target.releases }}
         run: |
+          # shellcheck disable=SC2086 # several arguments
           docker run --rm -v "$PWD:/w:ro" -w /w "debian:$DEBIAN" \
-            scripts/verify-repo.sh "$BASE_URL" "$RELEASE"
+            scripts/verify-repo.sh "$BASE_URL" $RELEASES

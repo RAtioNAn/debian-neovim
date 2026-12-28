@@ -3,7 +3,7 @@
 # target Debian release.
 #
 # Usage: MAINTAINER="Name <mail>" build-deb.sh VERSION COMMIT REVISION OUT_DIR [SRC_DIR]
-#   SRC_DIR  empty directory to build in and leave for test-neovim.sh, absolute path
+#   SRC_DIR  empty directory to build in and leave for upstream-tests.sh, absolute path
 set -euo pipefail
 
 version=$1
@@ -14,7 +14,7 @@ out=$(cd "$4" && pwd)
 : "${MAINTAINER:?must be set}"
 # shellcheck source=/dev/null
 package_version=$version-$revision~deb$(. /etc/os-release && echo "$VERSION_ID")
-packaging=$(cd "$(dirname "$0")/../packaging" && pwd)
+packaging=$(cd "$(dirname "$0")/packaging" && pwd)
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
