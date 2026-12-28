@@ -7,19 +7,19 @@
 set -euo pipefail
 
 src=$1
-here=$(cd "$(dirname "$0")" && pwd)
+scripts=$(cd "$(dirname "$0")/../../scripts" && pwd)
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -qy --no-install-recommends \
-  build-essential ca-certificates cargo-web git nodejs rustc-web
+apt-get install -qy --no-install-recommends nodejs
+
+cd "$src"
+# shellcheck source=scripts/rust-env.sh
+. "$scripts/rust-env.sh"
 
 # Like in neovim's tests, an ordinary user.
 useradd --create-home tester
 chown -R tester: "$src"
-cd "$src"
-# shellcheck source=packages/tree-sitter-cli/build-env.sh
-. "$here/build-env.sh"
 
 # Many test grammars are ES modules. Debian 12's Node.js 18 takes a .js file for
 # CommonJS unless a package.json says otherwise. Some tests write their grammar to

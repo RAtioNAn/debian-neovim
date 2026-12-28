@@ -65,19 +65,4 @@ for module in $modules; do
   done
 done
 
-# dpkg's tools expect a debian directory.
-work=$(mktemp -d)
-mkdir "$work/debian" "$root/DEBIAN"
-cat "$here/control" >"$work/debian/control"
-cat >"$work/debian/changelog" <<CHANGELOG
-lazygit ($package_version) stable; urgency=medium
-
-  * lazygit $version.
-
- -- $MAINTAINER  $(date -R)
-CHANGELOG
-sed -i "1a Maintainer: $MAINTAINER" "$work/debian/control"
-(cd "$work" && dpkg-gencontrol -P"$root")
-(cd "$root" && find usr -type f -print0 | sort -z | xargs -0 md5sum >DEBIAN/md5sums)
-dpkg-deb --root-owner-group --build "$root" "$out"
-ls -l "$out"
+"$here/../../scripts/pack-deb.sh" "$root" "$here/control" "$package_version" "$out"
