@@ -18,6 +18,11 @@ The repository is for Neovim and the tools around it. `lazygit`, which AstroNvim
 LazyVim open inside the editor, followed on the same day. Debian 13 ships 0.50.0, and
 Debian 12 has no package.
 
+`btm`, the process monitor bottom that AstroNvim opens, and `git-delta`, the diff viewer
+that `fzf-lua` uses, came next. Debian 13 ships 0.10.2 and 0.18.2, and Debian 12 has
+neither. Both projects publish `.deb` files that work on Debian 12 too, but without a
+repository, so they do not update themselves.
+
 ## Goals
 
 - A new stable release appears in the repository within a day, with no manual
@@ -62,6 +67,15 @@ Several packages:
 Publishing is shared either way, because GitHub Pages replaces the whole site on
 every deploy.
 
+The Rust compiler:
+
+- **Debian's `rustc-web`, and the official Rust when it is too old (chosen).** Debian
+  updates it about once a year, and the programs raise their requirement more often:
+  bottom went from 1.85 to 1.95 in June 2026, Debian has 1.96.
+- **Only Debian's.** Simpler, but a release could wait for months.
+- **Always the official one.** One way for everything, but nothing from Debian even
+  while its compiler is good enough.
+
 ## How it works
 
 There is one workflow for each package and Debian release: `debian-12.yml` and
@@ -71,10 +85,10 @@ there is something to publish, `publish.yml`.
 
 `build.yml`, for one package and one Debian release:
 
-1. **check.** Takes the latest stable upstream release and compares it with our own
-   releases and with the version on the site. Nothing new: stop. The tag is
-   resolved to a commit hash right away, and both architectures are then built
-   from that same commit.
+1. **check.** Takes the latest stable upstream release, with a tag like `v0.13.0` or
+   `0.13.0`, and compares it with our own releases and with the version on the site.
+   Nothing new: stop. The tag is resolved to a commit hash right away, and both
+   architectures are then built from that same commit.
 2. **package** (amd64 and arm64, native runners, a container of the target Debian
    release). Builds the package, then runs two sets of tests, both required: smoke
    tests of the package in clean containers, and upstream's own test suite on the
@@ -121,6 +135,29 @@ there is something to publish, `publish.yml`.
    Its own suite has unit tests and about a thousand integration tests, which drive
    the whole program against real git repositories. We skip none. lazygit itself
    leaves out the few that need a newer git than Debian has.
+
+   **btm** is built with `cargo build --release --locked`, then packed with `dpkg-deb`.
+   Smoke tests:
+   - installation on a clean system and, on Debian 13, over Debian's package;
+   - in a real terminal it shows the processor and the memory, finds a process by its
+     name, then quits;
+   - the manual page opens, and bash and zsh complete `btm`;
+   - full RELRO is on, and the licenses are in place;
+   - nothing is left after removal.
+
+   Its own suite is `cargo test --release`. We skip nothing.
+
+   **git-delta** is built the same way. Smoke tests:
+   - installation on a clean system, where `apt` brings git and less, and on Debian 13
+     over Debian's package, where a changed `themes.gitconfig` is kept;
+   - in a real terminal `git diff` shows a change through delta in colour, also side by
+     side, and a theme works;
+   - bash and zsh complete `delta`;
+   - full RELRO and `_FORTIFY_SOURCE` are on, and the licenses are in place;
+   - nothing is left after removal.
+
+   Its own suite is `cargo test --release` and the two end-to-end tests from delta's CI,
+   which compare its output with git's. We skip nothing.
 3. **release.** Puts both `.deb` files in a GitHub release such as `deb13-0.13.0-1`
    or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
    because it was the only one at first. The repository page always shows a neovim
@@ -182,19 +219,12 @@ that the site is behind and publishes again without a rebuild.
 
 - The name and the command, `tree-sitter`, are the same as in Debian. Whoever has
   Debian's package gets this one with a regular `apt upgrade`.
-- The Rust compiler is Debian's `rustc-web`, which Debian keeps recent for its
-  browsers: 1.96 on both releases, tree-sitter 0.27.3 needs 1.90. The normal `rustc`
-  is too old on both.
+- The Rust compiler is described under "Rust programs".
 - Built on each Debian release, it needs only that release's glibc. The official
   binary refers to two functions from glibc 2.39, because it is built on a newer
   system.
 - Recommends a C compiler, because building a parser needs one. Only suggests
   Node.js: `nvim-treesitter` uses the JavaScript engine built into the tool.
-- The C parts are built with Debian's hardening flags. Rust's defaults already give
-  a position-independent executable with full RELRO.
-- The license texts of the Rust libraries linked into the binary are inside the
-  package. A library without one stops the build unless it is listed in
-  `packages/tree-sitter-cli/build-deb.sh`.
 - neovim does not depend on it.
 
 ## Package: lazygit
@@ -216,6 +246,39 @@ that the site is behind and publishes again without a rebuild.
 - The license texts of Go and of all linked libraries are inside the package. A
   library without one stops the build.
 - neovim does not depend on it.
+
+## Package: btm
+
+- The name and the command are the same as in Debian. Whoever has Debian's package gets
+  this one with a regular `apt upgrade`. The project's own `.deb` is called `bottom`, and
+  `apt` removes it when this one is installed.
+- Has the manual page, the completions, the menu entry and the icon that bottom
+  provides, and the default features of the official build.
+
+## Package: git-delta
+
+- The name and the command, `delta`, are the same as in Debian and in the project's own
+  `.deb`, so this one replaces both.
+- `themes.gitconfig` is in `/etc/delta/` with a link from `/usr/share/delta/`, as in
+  Debian, because users include it from there. `dpkg` keeps a user's changes in it.
+- Recommends git and less.
+
+## Rust programs
+
+`tree-sitter-cli`, `btm` and `git-delta` share these rules:
+
+- The compiler is Debian's `rustc-web`, which Debian keeps recent for its browsers: 1.96
+  on both releases. The normal `rustc` is too old on both.
+- If a library or the program itself needs a newer Rust, the build installs the latest
+  official one instead. Its archive has to be signed with the key of the Rust project,
+  which is written down in `scripts/rust-env.sh` and is the same one that Debian uses for
+  its `rustc` package. Another key stops the build.
+- The C parts are built with Debian's hardening flags. Rust's defaults already give a
+  position-independent executable with full RELRO.
+- The license texts of the linked libraries are inside the package. A library without
+  one stops the build unless `build-deb.sh` lists it. `third-party/SOURCES` names every
+  linked library with its version, license and source address. delta needs that for
+  `ansi_colours`, which is under the LGPL.
 
 ## Site
 
@@ -287,10 +350,11 @@ packages/<package>/build-deb.sh       build one package
 packages/<package>/smoke-test.sh      test one package
 packages/<package>/upstream-tests.sh  the program's own tests
 packages/neovim/packaging/        postinst, prerm; ex, view, vimdiff wrappers
-packages/tree-sitter-cli/control  package fields
-packages/tree-sitter-cli/build-env.sh   compiler flags for the build and the tests
-packages/lazygit/control          package fields
+packages/<package>/control        package fields, except for neovim
 packages/lazygit/go-env.sh        Go for the build and the tests
+scripts/rust-env.sh               Rust for the build and the tests
+scripts/rust-licenses.sh          licenses of the linked Rust libraries
+scripts/pack-deb.sh               make a .deb, except for neovim
 scripts/check-release.sh          what to build and whether to publish
 scripts/tag-prefix.sh             how the release tags of a package start
 scripts/build-repo.sh             build and sign the site

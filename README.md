@@ -18,8 +18,8 @@ the Debian release and architecture it is for. The few tests that are skipped,
 and why, are listed in
 [`packages/neovim/upstream-tests.sh`](packages/neovim/upstream-tests.sh).
 
-The repository also has [tools for Neovim](#tools-for-neovim): the tree-sitter CLI
-and lazygit.
+The repository also has [tools for Neovim](#tools-for-neovim): the tree-sitter CLI,
+lazygit, bottom and delta.
 
 ## Install
 
@@ -44,10 +44,11 @@ Signing key fingerprint:
 
 ## Tools for Neovim
 
-Two more packages, for Neovim plugins and distributions. After the steps above:
+Four more packages, for Neovim plugins and distributions. After the steps above,
+install all of them or only the ones you need:
 
 ```bash
-sudo apt install tree-sitter-cli lazygit
+sudo apt install tree-sitter-cli lazygit btm git-delta
 ```
 
 - **[tree-sitter CLI](https://github.com/tree-sitter/tree-sitter)**: the
@@ -58,6 +59,13 @@ sudo apt install tree-sitter-cli lazygit
 - **[lazygit](https://github.com/jesseduffield/lazygit)**: a terminal interface for
   git, which AstroNvim and LazyVim open inside the editor. Debian 13 ships 0.50.0,
   Debian 12 has no package.
+- **[bottom](https://github.com/ClementTsang/bottom)**: a process and system monitor,
+  which AstroNvim opens inside the editor. The package and the command are called
+  `btm`. Debian 13 ships 0.10.2, Debian 12 has no package.
+- **[delta](https://github.com/dandavison/delta)**: colours diffs.
+  [`fzf-lua`](https://github.com/ibhagwan/fzf-lua) uses it for its previews by itself,
+  git and lazygit once you set it as their pager. The package is called `git-delta`, the
+  command `delta`. Debian 13 ships 0.18.2, Debian 12 has no package.
 
 They are built from source, tested with their own test suites and updated the same
 way as Neovim. If one of them is installed from Debian, a regular `apt upgrade`
@@ -75,7 +83,7 @@ sudo apt install neovim=<version>
 ## Uninstall
 
 ```bash
-sudo apt remove neovim tree-sitter-cli lazygit
+sudo apt remove neovim tree-sitter-cli lazygit btm git-delta
 sudo rm /etc/apt/sources.list.d/debian-neovim.sources /etc/apt/keyrings/debian-neovim.gpg
 sudo apt update
 ```

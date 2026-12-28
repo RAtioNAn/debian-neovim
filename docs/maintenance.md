@@ -30,6 +30,8 @@ Each package has its own workflow for each Debian release:
 | `neovim` | `debian-13.yml` | `debian-12.yml` |
 | `tree-sitter-cli` | `tree-sitter-cli-debian-13.yml` | `tree-sitter-cli-debian-12.yml` |
 | `lazygit` | `lazygit-debian-13.yml` | `lazygit-debian-12.yml` |
+| `btm` (bottom) | `btm-debian-13.yml` | `btm-debian-12.yml` |
+| `git-delta` (delta) | `git-delta-debian-13.yml` | `git-delta-debian-12.yml` |
 
 - They run daily and are independent: each checks for a new upstream release,
   builds it, runs the smoke tests and the program's own test suite, and creates its
@@ -58,7 +60,9 @@ Debian releases and the versions each one ships.
 
 To add a package, create `packages/<package>/` with `build-deb.sh`, `smoke-test.sh`
 and `upstream-tests.sh`, copy the workflows, and add it to `PACKAGES` in
-`publish.yml`.
+`publish.yml`. `scripts/pack-deb.sh` makes the `.deb`. For a Rust program
+`scripts/rust-env.sh` prepares the compiler and `scripts/rust-licenses.sh` collects the
+licenses.
 
 ## When upstream's tests stop a release
 
@@ -69,16 +73,19 @@ listed at the end of the "Upstream tests" step.
 - If the package is at fault, fix it.
 - If the test cannot pass in our container, skip it by its full name and write down
   the reason. neovim has a list for this in `packages/neovim/upstream-tests.sh`.
-  The other two skip nothing so far. `cargo test` takes `-- --skip NAME`, and
+  The others skip nothing so far. `cargo test` takes `-- --skip NAME`, and
   `go test` takes `-skip NAME`.
 
-## When tree-sitter-cli does not build
+## When tree-sitter-cli, btm or git-delta does not build
 
-- **It needs a newer Rust.** Debian updates `rustc-web` for its browsers, but not on
-  our schedule. Wait for the update, or build in the official `rust` image for the
-  same Debian release.
-- **"has no license file".** A new library came without one. Check its license and
-  add its name to `no_license_file` in `packages/tree-sitter-cli/build-deb.sh`.
+- **It needs a newer Rust than Debian has.** Nothing to do: the build installs the
+  official Rust and says so in its log. Debian updates `rustc-web` for its browsers,
+  about once a year.
+- **"is not signed with the key of the Rust project".** Run the workflow again. If it
+  stays, look for an announcement on https://blog.rust-lang.org before you change the
+  key in `scripts/rust-env.sh`.
+- **"has no license file".** A new library came without one. Check its license and add
+  its name to the call of `rust-licenses.sh` in the package's `build-deb.sh`.
 
 ## When lazygit does not build
 
