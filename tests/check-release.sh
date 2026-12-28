@@ -52,6 +52,15 @@ expect "new upstream version after a deletion" \
 expect "unreadable site version is ignored" \
   "build=false version=0.13.0 revision=1 release=0.13.0-1 publish=true" \
   "v0.13.0" "0.13.0-1" "<html>" false
+expect "tags without a leading v" \
+  "build=true version=0.16.1 revision=1 release=0.16.1-1 publish=true" \
+  $'0.16.1\n0.16.0\n0.9.9' "0.16.0-2" "0.16.0-2" false
+expect "a project that changes the form of its tags" \
+  "build=true version=0.17.0 revision=1 release=0.17.0-1 publish=true" \
+  $'v0.17.0\n0.16.1' "0.16.1-1" "0.16.1-1" false
+expect "nightly and release candidate tags are ignored" \
+  "build=false version=0.16.1 revision=1 release=0.16.1-1 publish=false" \
+  $'nightly-10234567890\n0.17.0-rc.1\n0.16.1' "0.16.1-1" "0.16.1-1" false
 
 if scripts/check-release.sh "nightly" "" "" false >/dev/null 2>&1; then
   echo "FAIL no stable upstream release must be an error"

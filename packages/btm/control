@@ -1,0 +1,13 @@
+Source: btm
+Section: utils
+Priority: optional
+
+Package: btm
+Architecture: any
+Depends: ${shlibs:Depends}
+Conflicts: bottom, bottom-musl
+Homepage: https://github.com/ClementTsang/bottom
+Description: graphical process and system monitor for the terminal
+ bottom shows processor, memory, network, disk and temperature graphs next to a list
+ of processes, which can be searched, sorted and stopped. AstroNvim opens it inside
+ the editor.

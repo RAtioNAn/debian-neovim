@@ -1,0 +1,13 @@
+Source: git-delta
+Section: vcs
+Priority: optional
+
+Package: git-delta
+Architecture: any
+Depends: ${shlibs:Depends}
+Recommends: git, less
+Homepage: https://github.com/dandavison/delta
+Description: syntax-highlighting pager for git, diff and grep output
+ delta colours a diff with the syntax of the language, marks the changed words and
+ can show both versions side by side. It works as the pager of git and lazygit, and
+ Neovim's fzf-lua uses it for its previews.
