@@ -19,7 +19,7 @@ and why, are listed in
 [`packages/neovim/upstream-tests.sh`](packages/neovim/upstream-tests.sh).
 
 The repository also has [tools for Neovim](#tools-for-neovim): the tree-sitter CLI,
-lazygit, bottom and delta.
+lazygit, bottom and delta. For a desktop there is [Neovide](#neovim-in-its-own-window).
 
 ## Install
 
@@ -71,6 +71,25 @@ They are built from source, tested with their own test suites and updated the sa
 way as Neovim. If one of them is installed from Debian, a regular `apt upgrade`
 replaces it.
 
+## Neovim in its own window
+
+[Neovide](https://github.com/neovide/neovide) shows Neovim in a window of its own, with
+smooth scrolling and an animated cursor. It is for a computer with a desktop, X11 or
+Wayland:
+
+```bash
+sudo apt install neovide
+```
+
+Debian has no package, and the project itself publishes Linux builds only for amd64. This
+one is for amd64 and arm64, built from source together with Skia, the library that draws
+the window. It needs Neovim 0.12 or later, so `apt` installs Neovim from this repository
+too.
+
+The font inside Neovide has an old set of icons. If your configuration shows boxes in
+place of some icons, as AstroNvim does, install a current
+[Nerd Font](https://www.nerdfonts.com/).
+
 ## Older versions
 
 The repository keeps the last three builds of each package:
@@ -83,7 +102,7 @@ sudo apt install neovim=<version>
 ## Uninstall
 
 ```bash
-sudo apt remove neovim tree-sitter-cli lazygit btm git-delta
+sudo apt remove neovim tree-sitter-cli lazygit btm git-delta neovide
 sudo rm /etc/apt/sources.list.d/debian-neovim.sources /etc/apt/keyrings/debian-neovim.gpg
 sudo apt update
 ```

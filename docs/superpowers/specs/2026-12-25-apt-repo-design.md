@@ -23,6 +23,10 @@ that `fzf-lua` uses, came next. Debian 13 ships 0.10.2 and 0.18.2, and Debian 12
 neither. Both projects publish `.deb` files that work on Debian 12 too, but without a
 repository, so they do not update themselves.
 
+`neovide`, a window for Neovim on the desktop, was added on 2026-12-29. Debian has no
+package. The project publishes Linux builds only for amd64 and without a repository. It
+needs Neovim 0.12 or later, so on Debian it is of use only with a newer Neovim like ours.
+
 ## Goals
 
 - A new stable release appears in the repository within a day, with no manual
@@ -75,6 +79,15 @@ The Rust compiler:
 - **Only Debian's.** Simpler, but a release could wait for months.
 - **Always the official one.** One way for everything, but nothing from Debian even
   while its compiler is good enough.
+
+Skia, the graphics library that becomes a part of Neovide:
+
+- **From source, with Debian's clang 19, `gn` and `ninja` (chosen).** Everything in the
+  package is compiled here, with Debian's hardening flags. The sources are fixed by their
+  git commits.
+- **The compiled one from the `rust-skia` project.** This is what the build does by
+  default, and it is about 3 minutes faster. But a large part of the program would be a
+  binary that we only download, and the build does not check a signature or checksum.
 
 ## How it works
 
@@ -158,6 +171,20 @@ there is something to publish, `publish.yml`.
 
    Its own suite is `cargo test --release` and the two end-to-end tests from delta's CI,
    which compare its output with git's. We skip nothing.
+
+   **neovide** is built the same way, together with Skia. Smoke tests:
+   - installation on a clean system, where `apt` brings Neovim from the live site;
+   - every library that the program loads by name belongs to a package it depends on;
+   - on a virtual X11 screen it opens a file in a window, and text typed with the keyboard
+     is saved;
+   - on a virtual Wayland screen the window opens and Neovim answers in it;
+   - the menu entry is valid, and the icons have the right sizes;
+   - full RELRO and `_FORTIFY_SOURCE` are on, and the licenses are in place;
+   - nothing is left after removal.
+
+   Its own suite is `cargo test --release --workspace`. Some tests start Neovim, also from
+   the live site. We skip nothing. All tests draw with the processor, so they do not show
+   problems of a real graphics card.
 3. **release.** Puts both `.deb` files in a GitHub release such as `deb13-0.13.0-1`
    or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
    because it was the only one at first. The repository page always shows a neovim
@@ -263,9 +290,27 @@ that the site is behind and publishes again without a rebuild.
   Debian, because users include it from there. `dpkg` keeps a user's changes in it.
 - Recommends git and less.
 
+## Package: neovide
+
+- The name and the command are the project's own.
+- Depends on Neovim 0.12 or later, the oldest version it accepts. Debian's own is older on
+  both releases, so `apt` takes ours.
+- X11, Wayland and OpenGL are loaded by name when it starts. `dpkg-shlibdeps` does not see
+  them, so `control` lists them by hand, and the smoke tests compare the list with the
+  names inside the program.
+- Recommends a font with colour emoji. Neovide has a font for text and one for missing
+  characters built in. The first is Fira Code with the icons of Nerd Fonts 2.1, so newer
+  icons show as boxes until the user installs a current Nerd Font. The README says so.
+  Debian has no package with one.
+- Skia and the libraries inside it are listed in `third-party/SOURCES` with their git
+  commits. Their licenses, and those of the fonts and the icons, are in the package. A new
+  library without a license file stops the build.
+- Not in the install command for the other tools, because it has no use on a server.
+- neovim does not depend on it.
+
 ## Rust programs
 
-`tree-sitter-cli`, `btm` and `git-delta` share these rules:
+`tree-sitter-cli`, `btm`, `git-delta` and `neovide` share these rules:
 
 - The compiler is Debian's `rustc-web`, which Debian keeps recent for its browsers: 1.96
   on both releases. The normal `rustc` is too old on both.
@@ -278,7 +323,7 @@ that the site is behind and publishes again without a rebuild.
 - The license texts of the linked libraries are inside the package. A library without
   one stops the build unless `build-deb.sh` lists it. `third-party/SOURCES` names every
   linked library with its version, license and source address. delta needs that for
-  `ansi_colours`, which is under the LGPL.
+  `ansi_colours` and neovide for `nvim-rs`, which are under the LGPL.
 
 ## Site
 
@@ -352,6 +397,7 @@ packages/<package>/upstream-tests.sh  the program's own tests
 packages/neovim/packaging/        postinst, prerm; ex, view, vimdiff wrappers
 packages/<package>/control        package fields, except for neovim
 packages/lazygit/go-env.sh        Go for the build and the tests
+packages/neovide/skia-env.sh      Skia for the build and the tests
 scripts/rust-env.sh               Rust for the build and the tests
 scripts/rust-licenses.sh          licenses of the linked Rust libraries
 scripts/pack-deb.sh               make a .deb, except for neovim
@@ -359,7 +405,7 @@ scripts/check-release.sh          what to build and whether to publish
 scripts/tag-prefix.sh             how the release tags of a package start
 scripts/build-repo.sh             build and sign the site
 scripts/check-repo.sh             check the site before it goes live
-scripts/verify-repo.sh            install from the live site
+scripts/verify-repo.sh            install from the live site, also in neovide's tests
 tests/check-release.sh            unit tests for check-release.sh
 web/index.html                    landing page
 web/google4fc461ecab7b6a6d.html   Google Search Console ownership file

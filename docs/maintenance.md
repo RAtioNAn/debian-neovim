@@ -32,6 +32,7 @@ Each package has its own workflow for each Debian release:
 | `lazygit` | `lazygit-debian-13.yml` | `lazygit-debian-12.yml` |
 | `btm` (bottom) | `btm-debian-13.yml` | `btm-debian-12.yml` |
 | `git-delta` (delta) | `git-delta-debian-13.yml` | `git-delta-debian-12.yml` |
+| `neovide` | `neovide-debian-13.yml` | `neovide-debian-12.yml` |
 
 - They run daily and are independent: each checks for a new upstream release,
   builds it, runs the smoke tests and the program's own test suite, and creates its
@@ -76,7 +77,7 @@ listed at the end of the "Upstream tests" step.
   The others skip nothing so far. `cargo test` takes `-- --skip NAME`, and
   `go test` takes `-skip NAME`.
 
-## When tree-sitter-cli, btm or git-delta does not build
+## When tree-sitter-cli, btm, git-delta or neovide does not build
 
 - **It needs a newer Rust than Debian has.** Nothing to do: the build installs the
   official Rust and says so in its log. Debian updates `rustc-web` for its browsers,
@@ -86,6 +87,20 @@ listed at the end of the "Upstream tests" step.
   key in `scripts/rust-env.sh`.
 - **"has no license file".** A new library came without one. Check its license and add
   its name to the call of `rust-licenses.sh` in the package's `build-deb.sh`.
+
+For neovide also:
+
+- **Skia does not compile.** It may need a newer clang than 19, which is the newest one
+  that Debian 12 and 13 both have. Look in backports first and change the version in
+  `packages/neovide/skia-env.sh`.
+- **Skia cannot be fetched.** It comes from `codeload.github.com`, its libraries from
+  `googlesource.com`. Try again later.
+- **"in Skia has no license file" or "no source of".** Skia uses a new library. Find its
+  license and add it in `packages/neovide/build-deb.sh`.
+- **"no dependency on" in the smoke tests.** Neovide loads one more library by name. Add
+  its package to `packages/neovide/control`.
+- **"not ready after" in a test.** The tests install Neovim from the live site and wait up
+  to 15 minutes for it. In a fork, release neovim first.
 
 ## When lazygit does not build
 
@@ -113,3 +128,6 @@ docker run --rm --init --network host -v src:/src -v "$PWD:/w" -w /w debian:13 \
   packages/neovim/upstream-tests.sh /src
 docker volume rm src
 ```
+
+The tests of neovide also need `-e SITE=https://rationan.github.io/debian-neovim`, the
+address to install Neovim from.

@@ -7,7 +7,8 @@ stable bottom and delta on Debian 12 and 13, amd64 and arm64, and updates arrive
 **Design:** `docs/superpowers/specs/2026-12-25-apt-repo-design.md`, updated in
 task 7.
 
-**Status:** implemented. The first release, task 9, follows the merge.
+**Status:** done. `btm` `0.16.1-1` and `git-delta` `0.25.0-1` were released for both Debian
+releases on 2026-12-28.
 
 ## Why
 
@@ -176,9 +177,9 @@ bottom and delta use tags like `0.16.1`. The pipeline knows only `v0.13.0`.
 
 After approval of the merge.
 
-- [ ] Run the workflows of `btm`, wait, then those of `git-delta`. Three deploys at once
+- [x] Run the workflows of `btm`, wait, then those of `git-delta`. Three deploys at once
       would cancel the one in the middle.
-- [ ] Check from the live site in clean containers: all five packages install and
+- [x] Check from the live site in clean containers: all five packages install and
       start, and `apt upgrade` replaces Debian's versions on Debian 13.
 
 ## Risks
