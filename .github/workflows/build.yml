@@ -52,6 +52,7 @@ jobs:
       tag_prefix: ${{ steps.check.outputs.tag_prefix }}
       publish: ${{ steps.check.outputs.publish }}
       upstream_tag: ${{ steps.check.outputs.upstream_tag }}
+      site: ${{ steps.check.outputs.site }}
       commit: ${{ steps.commit.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,12 +68,13 @@ jobs:
           REBUILD: ${{ inputs.rebuild }}
         run: |
           prefix=$(scripts/tag-prefix.sh "$PACKAGE" "$DEBIAN")
-          echo "tag_prefix=$prefix" | tee -a "$GITHUB_OUTPUT"
+          site=https://${OWNER,,}.github.io/$REPO
+          printf 'tag_prefix=%s\nsite=%s\n' "$prefix" "$site" | tee -a "$GITHUB_OUTPUT"
           upstream=$(gh api "repos/$UPSTREAM/releases?per_page=100" \
             --jq '.[] | select((.draft or .prerelease) | not) | .tag_name')
           own=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
             --exclude-drafts --json tagName --jq '.[].tagName' | sed -n "s/^$prefix//p")
-          live=$(curl -fsS "https://${OWNER,,}.github.io/$REPO/$CODENAME.$PACKAGE.version" || true)
+          live=$(curl -fsS "$site/$CODENAME.$PACKAGE.version" || true)
           decision=$(scripts/check-release.sh "$upstream" "$own" "$live" "$REBUILD")
           version=$(sed -n 's/^version=//p' <<<"$decision")
           # Some projects write v0.13.0, others 0.13.0.
@@ -102,6 +104,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       VERSION: ${{ needs.check.outputs.version }}
+      # Where the tests of a package get our Neovim, if they need one.
+      SITE: ${{ needs.check.outputs.site }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,13 +121,13 @@ jobs:
       - name: Smoke tests
         run: |
           for mode in clean upgrade; do
-            docker run --rm -v "$PWD:/w:ro" -w /w "debian:$DEBIAN" \
+            docker run --rm -e SITE -v "$PWD:/w:ro" -w /w "debian:$DEBIAN" \
               "packages/$PACKAGE/smoke-test.sh" "$mode" "$VERSION" out/*.deb
           done
       - name: Upstream tests
         timeout-minutes: 20
         run: |
-          docker run --rm --init --network host -v src:/src -v "$PWD:/w:ro" -w /w \
+          docker run --rm --init --network host -e SITE -v src:/src -v "$PWD:/w:ro" -w /w \
             "debian:$DEBIAN" "packages/$PACKAGE/upstream-tests.sh" /src
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
