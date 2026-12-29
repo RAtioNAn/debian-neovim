@@ -137,7 +137,10 @@ there is something to publish, `publish.yml`.
    - no `rvim` or `rview` link is left from Debian 12's package.
 
    Its own suites are `unittest`, `oldtest` and `functionaltest`. neovim's CI runs
-   them too, but not with Debian's libraries and hardening flags. Tests that cannot
+   them too, but not with Debian's libraries and hardening flags. The container has the
+   programs that the tests look for, such as gdb, fish and Neovim's modules for Python and
+   Ruby, because without them a test is skipped and nothing fails. Debian has no
+   PowerShell and no such modules for Node.js and Perl. Tests that cannot
    pass here for reasons outside the package are listed by name, with the reason, in
    `packages/neovim/upstream-tests.sh`.
 

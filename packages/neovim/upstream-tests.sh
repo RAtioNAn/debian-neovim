@@ -31,6 +31,11 @@ if [ "$debian" = 12 ]; then
     'vim.pack get() works with `del()`'
     "vim.pack get() respects 'packlockfile'"
   )
+  # Debian 12's ruby-neovim is 0.8.1, and rubyeval() needs 0.9.
+  skip+=(
+    'rubyeval() evaluates ruby objects'
+    'rubyeval() returns nil for empty strings'
+  )
 fi
 TEST_ARGS=
 for name in "${skip[@]}"; do
@@ -46,12 +51,15 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -qy --no-install-recommends \
   acl attr build-essential ca-certificates cmake curl file gettext git less \
-  locales ninja-build procps python3 tzdata unzip xdg-utils
-localedef -i en_US -f UTF-8 en_US.UTF-8
+  ninja-build procps python3 tzdata unzip xdg-utils
+# Without these the tests that use them are skipped. Debian has no PowerShell and no
+# support of Neovim for Node.js and Perl, so the tests for those are still skipped.
+apt-get install -qy --no-install-recommends \
+  fish gdb inotify-tools locales-all lz4 man-db python3-pynvim ruby-neovim zip zstd
 export LC_ALL=en_US.UTF-8
 
-# Some tests expect an ordinary user.
-useradd --create-home tester
+# Some tests expect an ordinary user, and one a user with two groups.
+useradd --create-home --groups users tester
 chown -R tester: "$src"
 cd "$src"
 as_tester() {

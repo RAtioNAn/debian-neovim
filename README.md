@@ -14,9 +14,10 @@ upstream release. This project is not affiliated with Neovim or Debian.
 
 A build is released only after it passes smoke tests and
 [Neovim's own test suite](https://github.com/neovim/neovim/tree/master/test) on
-the Debian release and architecture it is for. The few tests that are skipped,
+the Debian release and architecture it is for. The few tests that we turn off,
 and why, are listed in
-[`packages/neovim/upstream-tests.sh`](packages/neovim/upstream-tests.sh).
+[`packages/neovim/upstream-tests.sh`](packages/neovim/upstream-tests.sh). The test
+suite itself skips some more, such as those for Windows or PowerShell.
 
 The repository also has [tools for Neovim](#tools-for-neovim): the tree-sitter CLI,
 lazygit, bottom and delta. For a desktop there are
