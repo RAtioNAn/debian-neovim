@@ -213,7 +213,8 @@ there is something to publish, `publish.yml`.
 3. **release.** Puts the `.deb` files in a GitHub release such as `deb13-0.13.0-1`
    or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
    because it was the only one at first. The repository page always shows a neovim
-   release as the latest.
+   release as the latest. Runs on `master` only, and so does publishing: the site is built
+   from all releases, so one from another branch would reach the users.
 4. **keepalive** (scheduled runs only). See Operations.
 
 `publish.yml`, for all Debian releases together:
