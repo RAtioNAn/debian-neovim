@@ -47,7 +47,7 @@ jobs:
           REPO: ${{ github.event.repository.name }}
         run: echo "base_url=https://${OWNER,,}.github.io/$REPO" >>"$GITHUB_OUTPUT"
       - id: download
-        name: download the last three builds of each package
+        name: download and check the last three builds of each package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -64,6 +64,7 @@ jobs:
               for build in $builds; do
                 gh release download "$prefix$build" --repo "$GITHUB_REPOSITORY" \
                   --pattern '*.deb' --dir "debs/$prefix$build"
+                scripts/check-debs.sh "debs/$prefix$build" "$package" "$build" "$debian"
               done
               newest="$newest $package=${builds%%$'\n'*}"
             done

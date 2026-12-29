@@ -32,6 +32,22 @@ for dist in "$site"/dists/*; do
       }' Release | sha256sum --check --strict --quiet
   )
 
+  # A file can have two descriptions. dpkg-deb, which gave the file its name, and
+  # apt-ftparchive, which wrote the index, can then see different packages in it.
+  awk -v RS= -F '\n' '{
+    split("", value)
+    for (i = 1; i <= NF; i++) if (match($i, /^[A-Za-z]+: /)) {
+      value[substr($i, 1, RLENGTH - 2)] = substr($i, RLENGTH + 1)
+    }
+    name = value["Package"] "_" value["Version"] "_" value["Architecture"] ".deb"
+    file = value["Filename"]
+    sub(".*/", "", file)
+    if (file != name) {
+      print "error: the index has " name " in the file " file >"/dev/stderr"
+      exit 1
+    }
+  }' "$dist"/main/binary-*/Packages
+
   for arch in amd64 arm64; do
     dir=$work/$codename-$arch
     mkdir -p "$dir/sources" "$dir/lists/partial" "$dir/cache/archives/partial"

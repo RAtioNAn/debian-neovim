@@ -63,6 +63,7 @@ jobs:
         with:
           persist-credentials: false
       - run: tests/check-release.sh
+      - run: tests/check-debs.sh
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -143,16 +144,22 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      RELEASE: ${{ needs.check.outputs.release }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: deb-*
           path: debs
           merge-multiple: true
+      - name: check that there is no other package
+        run: scripts/check-debs.sh debs "$PACKAGE" "$RELEASE" "$DEBIAN"
       # The release stays a draft until all packages are uploaded.
       - env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE: ${{ needs.check.outputs.release }}
           TAG_PREFIX: ${{ needs.check.outputs.tag_prefix }}
           UPSTREAM_TAG: ${{ needs.check.outputs.upstream_tag }}
           # The repository page shows one release as the latest. Keep it neovim's.
