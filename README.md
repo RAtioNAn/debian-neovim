@@ -29,6 +29,7 @@ lazygit, bottom and delta. For a desktop there are
 sudo apt update
 sudo apt install ca-certificates curl
 sudo curl -fsSLo /etc/apt/keyrings/debian-neovim.gpg https://rationan.github.io/debian-neovim/debian-neovim.gpg
+sudo chmod a+r /etc/apt/keyrings/debian-neovim.gpg
 sudo curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources "https://rationan.github.io/debian-neovim/$(. /etc/os-release && echo $VERSION_CODENAME).sources"
 sudo apt update
 sudo apt install neovim
@@ -39,6 +40,9 @@ removes `neovim-runtime`, whose files are part of this package. `apt upgrade`
 alone keeps Debian's version, because it never removes packages. Later updates
 arrive with a regular `apt upgrade`. `apt-get upgrade` can keep an old version, because
 it never installs additional packages.
+
+Check the result with `nvim --version`. If it shows an old version, one of the commands
+above failed, and `apt` installed Neovim from Debian. Only Debian 12 and 13 are supported.
 
 As with Debian's Neovim, `apt` also installs `python3-pynvim` for plugins in Python,
 `xclip` for the system clipboard, and `xxd`. If you do not need them, for example on a
