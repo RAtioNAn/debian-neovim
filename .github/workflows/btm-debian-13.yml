@@ -1,4 +1,4 @@
-name: btm, Debian 13
+name: btm, debian 13
 
 on:
   schedule:

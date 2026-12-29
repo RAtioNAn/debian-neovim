@@ -1,4 +1,4 @@
-name: neovide, Debian 12
+name: neovide, debian 12
 
 on:
   schedule:

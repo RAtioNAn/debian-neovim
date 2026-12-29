@@ -1,4 +1,4 @@
-name: fonts-nerd-symbols, Debian 12
+name: fonts-nerd-symbols, debian 12
 
 on:
   schedule:

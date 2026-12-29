@@ -1,4 +1,4 @@
-name: Debian 13
+name: debian 13
 
 on:
   schedule:
