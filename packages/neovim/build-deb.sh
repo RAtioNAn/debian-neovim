@@ -47,17 +47,56 @@ fi
 
 # Neovim statically links its dependencies, so ship their licenses as well.
 licenses=$src/build/licenses
-mkdir -p "$licenses/third-party"
+third_party=$licenses/third-party
+mkdir -p "$third_party"
 cp LICENSE.txt "$licenses/copyright"
+is_license=(-type f \( -iname 'licen[sc]e*' -o -iname 'copying*' -o -iname 'copyright*' \))
 for dep in .deps/build/src/*/; do
   name=$(basename "$dep")
-  found=$(find "$dep" -maxdepth 1 -type f \
-    \( -iname 'license*' -o -iname 'copying*' -o -iname 'copyright*' \))
-  [ -n "$found" ] || continue
-  mkdir -p "$licenses/third-party/$name"
+  case $name in *-build | *-stamp) continue ;; esac
+  found=$(find "$dep" -maxdepth 1 "${is_license[@]}")
+  [ -n "$found" ] || { echo "error: $name has no license file" >&2; exit 1; }
+  mkdir "$third_party/$name"
   while IFS= read -r file; do
-    cp "$file" "$licenses/third-party/$name/"
+    cp "$file" "$third_party/$name/"
   done <<<"$found"
+done
+install -D -m 0644 .deps/build/src/treesitter/lib/src/unicode/LICENSE \
+  "$third_party/treesitter/unicode/LICENSE"
+
+# Its own repository also has code of other projects. Look at what is compiled into nvim:
+# most directories have a license file, the rest have the license in their comments.
+objects=$(ninja -C build -t inputs bin/nvim | grep '\.o$')
+# shellcheck disable=SC2086
+compiled=$(ninja -C build -t deps $objects | sed -n "s|^ *$src/\(src/.*/\)|\1|p" | sort -u)
+names=$(cut -d/ -f2 <<<"${compiled:?no source files found}" | sort -u)
+for name in $names; do
+  while IFS= read -r file; do
+    [ -z "$file" ] || install -D -m 0644 "$file" "$third_party/${file#src/}"
+  done <<<"$(find "src/$name" "${is_license[@]}")"
+  [ -z "$(find "src/$name" -maxdepth 1 "${is_license[@]}")" ] || continue
+  # shellcheck disable=SC2046
+  notices=$(awk '
+    function finish() {
+      if (tolower(comment) ~ /copyright/) printf "%s:\n\n%s\n", file, comment
+      comment = ""
+    }
+    FNR == 1 { finish(); file = FILENAME; inside = 0 }
+    inside || /^[ \t]*\/[\/*]/ {
+      comment = comment $0 "\n"
+      if ($0 ~ /^[ \t]*\/\*/) inside = 1
+      if ($0 ~ /\*\//) inside = 0
+      next
+    }
+    { finish() }
+    END { finish() }
+  ' $(grep "^src/$name/" <<<"$compiled"))
+  if ! grep -qiE 'permission|redistribution' <<<"$notices"; then
+    echo "error: src/$name has no license" >&2
+    exit 1
+  fi
+  mkdir -p "$third_party/$name"
+  echo "$notices" >"$third_party/$name/NOTICES"
 done
 
 # neovim's own install step leaves these out.
