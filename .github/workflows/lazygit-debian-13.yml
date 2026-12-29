@@ -1,4 +1,4 @@
-name: lazygit, Debian 13
+name: lazygit, debian 13
 
 on:
   schedule:

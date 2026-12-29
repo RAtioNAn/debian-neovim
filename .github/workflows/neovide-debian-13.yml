@@ -1,4 +1,4 @@
-name: neovide, Debian 13
+name: neovide, debian 13
 
 on:
   schedule:

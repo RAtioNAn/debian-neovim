@@ -1,4 +1,4 @@
-name: git-delta, Debian 13
+name: git-delta, debian 13
 
 on:
   schedule:

@@ -110,7 +110,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build
+      - name: build
         env:
           COMMIT: ${{ needs.check.outputs.commit }}
           REVISION: ${{ needs.check.outputs.revision }}
@@ -118,13 +118,13 @@ jobs:
         run: |
           docker run --rm -e MAINTAINER -v src:/src -v "$PWD:/w" -w /w "debian:$DEBIAN" \
             "packages/$PACKAGE/build-deb.sh" "$VERSION" "$COMMIT" "$REVISION" out /src
-      - name: Smoke tests
+      - name: smoke tests
         run: |
           for mode in clean upgrade; do
             docker run --rm -e SITE -v "$PWD:/w:ro" -w /w "debian:$DEBIAN" \
               "packages/$PACKAGE/smoke-test.sh" "$mode" "$VERSION" out/*.deb
           done
-      - name: Upstream tests
+      - name: upstream tests
         timeout-minutes: 20
         run: |
           docker run --rm --init --network host -e SITE -v src:/src -v "$PWD:/w:ro" -w /w \

@@ -1,4 +1,4 @@
-name: tree-sitter-cli, Debian 13
+name: tree-sitter-cli, debian 13
 
 on:
   schedule:

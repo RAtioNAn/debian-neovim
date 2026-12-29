@@ -73,7 +73,7 @@ licenses.
 ## When upstream's tests stop a release
 
 Nothing is published, and the site keeps the previous build. The failed tests are
-listed at the end of the "Upstream tests" step.
+listed at the end of the "upstream tests" step.
 
 - To rule out a random failure, use "Re-run failed jobs".
 - If the package is at fault, fix it.
