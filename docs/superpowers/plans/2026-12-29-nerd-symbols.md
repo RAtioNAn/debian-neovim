@@ -6,7 +6,7 @@ AstroNvim, LazyVim and many plugins draw, on Debian 12 and 13, and updates arriv
 
 **Design:** `docs/superpowers/specs/2026-12-25-apt-repo-design.md`, updated in task 6.
 
-**Status:** implemented. The first release, task 8, follows the merge.
+**Status:** done. `3.5.1-1` was released for both Debian releases on 2026-12-29.
 
 ## Why
 
@@ -167,8 +167,8 @@ processors round differently. Both pass the comparison with the official fonts.
 
 After approval of the merge.
 
-- [ ] Run both workflows.
-- [ ] Check from the live site in clean containers.
+- [x] Run both workflows.
+- [x] Check from the live site in clean containers.
 
 ## Risks
 
