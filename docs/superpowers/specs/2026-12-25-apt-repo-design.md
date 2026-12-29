@@ -410,6 +410,8 @@ that the site is behind and publishes again without a rebuild.
   is quoted, because oh-my-zsh escapes special characters when a bare URL is
   pasted. They start with `apt update`, because without package lists `curl`
   cannot be installed and the remaining commands would install Debian's neovim.
+  The key is made readable for everyone, because with a strict `umask` `apt`
+  cannot read it, and the last command would install Debian's neovim as well.
 - `google4fc461ecab7b6a6d.html` proves to Google Search Console who owns the site.
   It is not a secret and has to stay.
 

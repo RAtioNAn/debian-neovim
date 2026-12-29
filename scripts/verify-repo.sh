@@ -19,6 +19,7 @@ apt-get install -qy --no-install-recommends ca-certificates curl
 fetch() {
   local package release expected candidate
   curl -fsSLo /etc/apt/keyrings/debian-neovim.gpg "$base_url/debian-neovim.gpg" &&
+    chmod a+r /etc/apt/keyrings/debian-neovim.gpg &&
     curl -fsSLo /etc/apt/sources.list.d/debian-neovim.sources "$base_url/$VERSION_CODENAME.sources" &&
     apt-get update -q --error-on=any || return
   for release in "$@"; do
