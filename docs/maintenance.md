@@ -40,6 +40,8 @@ Each package has its own workflow for each Debian release:
   own GitHub release (`deb13-0.13.0-1`, `tree-sitter-cli-deb13-0.27.3-1`). To
   rebuild the current version with a new package revision, run one by hand with
   `rebuild` enabled.
+- Only a run on `master` releases and publishes. On another branch it only builds and
+  tests, so with `rebuild` enabled it is the way to try a change before the merge.
 - `build.yml` holds the steps they share. What differs between the packages is in
   `packages/<package>/`.
 - `publish.yml` signs and deploys the site with the last builds of all packages.

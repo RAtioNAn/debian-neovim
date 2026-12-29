@@ -30,7 +30,7 @@ on:
     outputs:
       publish:
         description: Whether the apt repository has to be published again
-        value: ${{ jobs.check.outputs.publish }}
+        value: ${{ github.ref == 'refs/heads/master' && jobs.check.outputs.publish }}
 
 permissions: {}
 
@@ -136,8 +136,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The site is built from all releases, so one from another branch would reach the users.
   release:
     needs: [check, package]
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
