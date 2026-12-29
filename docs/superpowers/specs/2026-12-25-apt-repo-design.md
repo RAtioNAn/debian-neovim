@@ -345,6 +345,9 @@ that the site is behind and publishes again without a rebuild.
   characters built in. The first is Fira Code with the icons of Nerd Fonts 2.1, so newer
   icons show as boxes. That is why it also recommends `fonts-nerd-symbols`, from the
   version after 0.17.7 on.
+- `skia-bindings`, the library that downloads and compiles Skia, asks for it by a tag, and a
+  tag can be moved. The build finds the commit that belongs to that version of
+  `skia-bindings` in its repository and downloads this one.
 - Skia and the libraries inside it are listed in `third-party/SOURCES` with their git
   commits. Their licenses, and those of the fonts and the icons, are in the package. A new
   library without a license file stops the build.

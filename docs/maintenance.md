@@ -108,6 +108,10 @@ For neovide also:
   `packages/neovide/skia-env.sh`.
 - **Skia cannot be fetched.** It comes from `codeload.github.com`, its libraries from
   `googlesource.com`. Try again later.
+- **"no commit of Skia" or "no longer names the version of Skia".** `skia-bindings` changed
+  how it finds Skia. Look at `[package.metadata]` in its `Cargo.toml` and at the `skia`
+  submodule in https://github.com/rust-skia/rust-skia, then change the same part of
+  `packages/neovide/build-deb.sh`.
 - **"in Skia has no license file" or "no source of".** Skia uses a new library. Find its
   license and add it in `packages/neovide/build-deb.sh`.
 - **"no dependency on" in the smoke tests.** Neovide loads one more library by name. Add
