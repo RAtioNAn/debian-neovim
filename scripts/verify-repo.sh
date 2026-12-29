@@ -58,7 +58,8 @@ for package in "${packages[@]}"; do
     exit 1
   }
   echo "installed $package $installed"
-  dpkg -L "$package" | grep '^/usr/bin/.' | while IFS= read -r command; do
+  # A font has no commands.
+  dpkg -L "$package" | { grep '^/usr/bin/.' || true; } | while IFS= read -r command; do
     "$command" --version | head -n 1
   done
 done

@@ -63,7 +63,8 @@ while read -r debian package; do
   codename=${codenames[$debian]}
   version=${newest["$debian $package"]}
   for arch in $architectures; do
-    if [ ! -f "pool/$codename/${package}_${version}_$arch.deb" ]; then
+    file=pool/$codename/${package}_$version
+    if [ ! -f "${file}_$arch.deb" ] && [ ! -f "${file}_all.deb" ]; then
       echo "error: $package $version has no $arch package" >&2
       exit 1
     fi

@@ -20,6 +20,10 @@ on:
         description: Debian codename, e.g. "trixie"
         type: string
         required: true
+      all:
+        description: One package for all architectures, for files without machine code
+        type: boolean
+        default: false
       rebuild:
         type: boolean
         default: false
@@ -96,12 +100,8 @@ jobs:
       contents: read
     strategy:
       matrix:
-        include:
-          - arch: amd64
-            runner: ubuntu-24.04
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
+        arch: ${{ fromJSON(inputs.all && '["all"]' || '["amd64", "arm64"]') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     env:
       VERSION: ${{ needs.check.outputs.version }}
       # Where the tests of a package get our Neovim, if they need one.
@@ -147,7 +147,7 @@ jobs:
           pattern: deb-*
           path: debs
           merge-multiple: true
-      # The release stays a draft until both packages are uploaded.
+      # The release stays a draft until all packages are uploaded.
       - env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ needs.check.outputs.release }}
