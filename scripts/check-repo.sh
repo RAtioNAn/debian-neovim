@@ -13,6 +13,14 @@ checked=0
 for dist in "$site"/dists/*; do
   codename=$(basename "$dist")
 
+  # apt takes the strongest hash that Release has and asks for the index under that name.
+  # When it is not there, apt silently reads the ordinary copy, which can be outdated.
+  hashes=$(grep -E '^[^ ]+:$' "$dist/Release" | xargs)
+  if [ "$hashes" != SHA256: ]; then
+    echo "error: $codename has by-hash copies for SHA256, but Release lists '$hashes'" >&2
+    exit 1
+  fi
+
   # apt reads only one copy of each index, so compare all of them, by-hash too.
   (
     cd "$dist"
