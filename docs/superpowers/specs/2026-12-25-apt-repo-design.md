@@ -216,8 +216,9 @@ there is something to publish, `publish.yml`.
    results, and we do the same with Debian's FontForge. Then `compare-fonts.py` compares
    our two fonts with the official ones: the same characters and widths, and outlines at
    most 3 units of 2048 apart.
-3. **release.** Puts the `.deb` files in a GitHub release such as `deb13-0.13.0-1`
-   or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
+3. **release.** Checks that the build made only its own package, in the right version
+   and for both architectures. Then puts the `.deb` files in a GitHub release such as
+   `deb13-0.13.0-1` or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
    because it was the only one at first. The repository page always shows a neovim
    release as the latest. Runs on `master` only, and so does publishing: the site is built
    from all releases, so one from another branch would reach the users.
@@ -226,9 +227,11 @@ there is something to publish, `publish.yml`.
 `publish.yml`, for all Debian releases together:
 
 1. **pages.** Takes the last three builds of each package for each Debian release
-   from GitHub Releases, builds the indexes and signs them. Checks the result with `apt`
-   before the upload: checksums of every index, the signature, the offered
-   version and a download of each package for each Debian release and architecture.
+   from GitHub Releases, checks again that each release has only its own package, builds
+   the indexes and signs them. Checks the result with `apt` before the upload: checksums
+   of every index, the signature, that each index entry matches the file it names, the
+   offered version and a download of each package for each Debian release and
+   architecture.
    Then deploys to GitHub Pages.
 2. **verify.** Installs all packages in a clean container of each Debian release, on
    both architectures, from the real address. It first waits up to 15 minutes for
@@ -414,6 +417,10 @@ that the site is behind and publishes again without a rebuild.
 - `master` changes only through pull requests, with no exceptions, and only
   collaborators can open them. Releases are immutable, so published packages
   cannot be swapped.
+- A build runs code of many other projects. One of them could put a second package next
+  to its own, such as a false `neovim` in a release of `btm`, and `apt` would offer it to
+  everyone. So `release` and `pages`, where that code does not run, accept only the
+  package that was built. A compromised program can still harm those who install it.
 - Third-party actions are pinned by commit hash, and token permissions are
   minimal.
 - Publishing is automatic, with no manual approval. This is a deliberate choice:
@@ -465,11 +472,13 @@ scripts/rust-env.sh               Rust for the build and the tests
 scripts/rust-licenses.sh          licenses of the linked Rust libraries
 scripts/pack-deb.sh               make a .deb, except for neovim
 scripts/check-release.sh          what to build and whether to publish
+scripts/check-debs.sh             a release has only the package it was built for
 scripts/tag-prefix.sh             how the release tags of a package start
 scripts/build-repo.sh             build and sign the site
 scripts/check-repo.sh             check the site before it goes live
 scripts/verify-repo.sh            install from the live site, also in neovide's tests
 tests/check-release.sh            unit tests for check-release.sh
+tests/check-debs.sh               unit tests for check-debs.sh
 web/index.html                    landing page
 web/google4fc461ecab7b6a6d.html   Google Search Console ownership file
 README.md                         installation, removal, an "unofficial" notice
