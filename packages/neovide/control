@@ -7,7 +7,7 @@ Architecture: any
 Depends: neovim (>= 0.12), ${shlibs:Depends}, libegl1, libgl1, libwayland-client0,
  libwayland-egl1, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6,
  libxkbcommon-x11-0, libxkbcommon0, libxrender1
-Recommends: fonts-noto-color-emoji
+Recommends: fonts-noto-color-emoji, fonts-nerd-symbols
 Homepage: https://github.com/neovide/neovide
 Description: graphical window for Neovim
  Neovide shows Neovim in a window of its own on the desktop, with X11 or Wayland. It

@@ -15,7 +15,7 @@ defaults:
 
 env:
   DEBIAN_RELEASES: "13 12"
-  PACKAGES: neovim tree-sitter-cli lazygit btm git-delta neovide
+  PACKAGES: neovim tree-sitter-cli lazygit btm git-delta neovide fonts-nerd-symbols
   # Also in README.md. Users trust this key; replacing it breaks their updates.
   SIGNING_KEY_FINGERPRINT: 57F5A8DB4FE1955F6244A47C3F4C8658AA36FA70
 

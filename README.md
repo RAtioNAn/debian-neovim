@@ -19,7 +19,8 @@ and why, are listed in
 [`packages/neovim/upstream-tests.sh`](packages/neovim/upstream-tests.sh).
 
 The repository also has [tools for Neovim](#tools-for-neovim): the tree-sitter CLI,
-lazygit, bottom and delta. For a desktop there is [Neovide](#neovim-in-its-own-window).
+lazygit, bottom and delta. For a desktop there are
+[Neovide](#neovim-in-its-own-window) and the [icons of Nerd Fonts](#icons).
 
 ## Install
 
@@ -86,9 +87,25 @@ one is for amd64 and arm64, built from source together with Skia, the library th
 the window. It needs Neovim 0.12 or later, so `apt` installs Neovim from this repository
 too.
 
-The font inside Neovide has an old set of icons. If your configuration shows boxes in
-place of some icons, as AstroNvim does, install a current
-[Nerd Font](https://www.nerdfonts.com/).
+## Icons
+
+AstroNvim, LazyVim and many plugins draw icons from
+[Nerd Fonts](https://github.com/ryanoasis/nerd-fonts). Without them you see boxes, in
+Neovide too, because the font inside it has an old set. This package has all of them:
+
+```bash
+sudo apt install fonts-nerd-symbols
+```
+
+Your font stays the same and there is nothing to choose: programs take only the icons from
+this one. Restart the terminal after the installation.
+
+- Install it on the computer with the screen. A server that you use over SSH does not need
+  it.
+- It works in GNOME Terminal, Xfce Terminal, Konsole, Alacritty and kitty. xterm does not
+  take icons from another font.
+- Debian 12 and 13 have no package. This one is built from source and compared with the
+  official font.
 
 ## Older versions
 
@@ -102,7 +119,7 @@ sudo apt install neovim=<version>
 ## Uninstall
 
 ```bash
-sudo apt remove neovim tree-sitter-cli lazygit btm git-delta neovide
+sudo apt remove neovim tree-sitter-cli lazygit btm git-delta neovide fonts-nerd-symbols
 sudo rm /etc/apt/sources.list.d/debian-neovim.sources /etc/apt/keyrings/debian-neovim.gpg
 sudo apt update
 ```

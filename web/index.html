@@ -53,12 +53,18 @@ sudo apt install neovim</pre>
 <pre>sudo apt install neovide</pre>
   </div>
 
+  <h2>Nerd Fonts icons for AstroNvim and LazyVim</h2>
+  <p>AstroNvim, LazyVim and many plugins draw icons from <a href="https://github.com/ryanoasis/nerd-fonts">Nerd Fonts</a>. Without them you see boxes. Debian 12 and 13 have no package. This one adds only the icons, and your font stays the same. Install it on the computer with the screen, not on a server:</p>
+  <div class="code">
+<pre>sudo apt install fonts-nerd-symbols</pre>
+  </div>
+
   <h2>Update</h2>
   <p>New versions arrive with a regular <code>sudo apt update</code> and <code>sudo apt upgrade</code>. After you upgrade Debian 12 to 13, run the second <code>curl</code> command again.</p>
 
   <h2>Uninstall</h2>
   <div class="code">
-<pre>sudo apt remove neovim tree-sitter-cli lazygit btm git-delta neovide
+<pre>sudo apt remove neovim tree-sitter-cli lazygit btm git-delta neovide fonts-nerd-symbols
 sudo rm /etc/apt/sources.list.d/debian-neovim.sources /etc/apt/keyrings/debian-neovim.gpg
 sudo apt update</pre>
   </div>

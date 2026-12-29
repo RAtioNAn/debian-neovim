@@ -33,6 +33,7 @@ Each package has its own workflow for each Debian release:
 | `btm` (bottom) | `btm-debian-13.yml` | `btm-debian-12.yml` |
 | `git-delta` (delta) | `git-delta-debian-13.yml` | `git-delta-debian-12.yml` |
 | `neovide` | `neovide-debian-13.yml` | `neovide-debian-12.yml` |
+| `fonts-nerd-symbols` | `fonts-nerd-symbols-debian-13.yml` | `fonts-nerd-symbols-debian-12.yml` |
 
 - They run daily and are independent: each checks for a new upstream release,
   builds it, runs the smoke tests and the program's own test suite, and creates its
@@ -61,7 +62,9 @@ Debian releases and the versions each one ships.
 
 To add a package, create `packages/<package>/` with `build-deb.sh`, `smoke-test.sh`
 and `upstream-tests.sh`, copy the workflows, and add it to `PACKAGES` in
-`publish.yml`. `scripts/pack-deb.sh` makes the `.deb`. For a Rust program
+`publish.yml`. `scripts/pack-deb.sh` makes the `.deb`. A package without machine code has
+`Architecture: all` in its `control` and `all: true` in its workflows, and is built once
+for both architectures. For a Rust program
 `scripts/rust-env.sh` prepares the compiler and `scripts/rust-licenses.sh` collects the
 licenses.
 
@@ -112,6 +115,18 @@ For neovide also:
   make an exception in `packages/lazygit/build-deb.sh`, as `tree-sitter-cli` does.
 - **It needs a newer git than Debian 12 has.** The smoke tests stop the release. The
   site keeps the last version that works.
+
+## When fonts-nerd-symbols does not build
+
+- **"no license for the icon set".** Nerd Fonts has a new set. Check its license and add it
+  in `packages/fonts-nerd-symbols/build-deb.sh`. If the sources of Nerd Fonts do not have
+  the text, put it in `packages/fonts-nerd-symbols/licenses/`.
+- **"icon sets expected".** Nerd Fonts dropped a set. Remove it from the same list.
+- **"characters look different" in the tests.** The official font was made with another
+  version of FontForge than Debian's. If the icons look right and are only a little further
+  apart, raise `LIMIT` in `packages/fonts-nerd-symbols/compare-fonts.py`.
+- **"icon … comes from" in the smoke tests.** Nerd Fonts moved or dropped that icon. Take
+  another one of the same set.
 
 ## Local builds
 
