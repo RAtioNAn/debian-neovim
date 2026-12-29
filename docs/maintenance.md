@@ -100,6 +100,9 @@ listed at the end of the "upstream tests" step.
   key in `scripts/rust-env.sh`.
 - **"has no license file".** A new library came without one. Check its license and add
   its name to the call of `rust-licenses.sh` in the package's `build-deb.sh`.
+- **An error about `acknowledgements.bin`, for git-delta.** `bat` changed how it keeps the
+  licenses of its syntaxes and themes. Look at `get_acknowledgements` in its
+  `src/assets.rs` and change `packages/git-delta/build-deb.sh`.
 
 For neovide also:
 

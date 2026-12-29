@@ -58,9 +58,11 @@ got=$(tr -s ' \n' ' ' <<<"$got")
 [ "$got" = "(source_file (pair key: (word) value: (number))) " ] || fail "wrong syntax tree: $got"
 cd /
 
-[ -s /usr/share/doc/tree-sitter-cli/copyright ] || fail "license is missing"
-[ -s /usr/share/doc/tree-sitter-cli/third-party/rquickjs-sys/quickjs/LICENSE ] ||
-  fail "third-party licenses are missing"
+docs=/usr/share/doc/tree-sitter-cli
+[ -s $docs/copyright ] || fail "license is missing"
+[ -s $docs/third-party/rquickjs-sys/quickjs/LICENSE ] || fail "third-party licenses are missing"
+grep -q '^rust [0-9.]* (.*) https://' $docs/third-party/SOURCES && [ -d $docs/third-party/rust ] ||
+  fail "license of Rust's standard library is missing"
 dpkg --verify tree-sitter-cli || fail "installed files differ from the package"
 
 apt-get install -qy --no-install-recommends bash-completion binutils zsh

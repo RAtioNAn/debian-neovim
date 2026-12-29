@@ -58,6 +58,11 @@ ln -s /etc/delta/themes.gitconfig "$share/delta/themes.gitconfig"
 
 docs=$share/doc/git-delta
 install -D -m 0644 LICENSE "$docs/copyright"
-"$scripts/rust-licenses.sh" git-delta "$docs" smashquote
+"$scripts/rust-licenses.sh" git-delta "$docs" delta-mdcat smashquote
+# The syntaxes and themes in delta come from bat, which has their licenses in a compressed
+# file. The first 8 bytes of the content are its length.
+perl -MCompress::Zlib -0777 -ne 'print substr(uncompress($_) // die("not compressed\n"), 8)' \
+  "$CARGO_HOME"/registry/src/*/bat-[0-9]*/assets/acknowledgements.bin \
+  >"$docs/third-party/bat/ACKNOWLEDGEMENTS"
 
 "$scripts/pack-deb.sh" "$root" "$here/control" "$package_version" "$out"
