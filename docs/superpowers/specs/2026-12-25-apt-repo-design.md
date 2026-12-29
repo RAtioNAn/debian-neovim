@@ -128,6 +128,7 @@ there is something to publish, `publish.yml`.
      behind;
    - messages are translated, and bash and zsh complete `nvim`;
    - the binary and the parsers have full RELRO, and `_FORTIFY_SOURCE` is on;
+   - the licenses are in place;
    - installation over Debian's `neovim` and `neovim-runtime`;
    - the recommended packages are installed and stay after `apt-get autoremove`, and
      `:python3` works;
@@ -264,7 +265,11 @@ that the site is behind and publishes again without a rebuild.
 - Debian 12's package also registers `rvim` and `rview`. This package has no such
   commands and removes the links left behind.
 - The Maintainer field names the maintainer of this repository, not neovim.io.
-- The license texts of neovim and its bundled libraries are inside the package.
+- The license texts of neovim and all code of other projects in it are inside the package,
+  in `third-party/`. For most it is a license file. Some code in neovim's own repository,
+  such as cjson or the parts taken from fzy and NetBSD, has the license only in comments.
+  The build cuts these out into a `NOTICES` file, and takes only sources that are compiled
+  into `nvim`. A new library without a license stops the build.
 - Recommends the same packages as Debian's: `python3-pynvim`, one of `xclip`, `xsel` and
   `wl-clipboard`, and `xxd`. Without this, `apt autoremove` removed them after Debian's
   package was replaced. On a clean system they add about 40 MB. If they are missing,

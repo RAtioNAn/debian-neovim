@@ -73,8 +73,18 @@ assert(vim.fn.readfile(file)[1] == 'hello', 'the edited file was not saved')
 LUA
 nvim --headless -u NONE -l "$lua" || fail "Lua, treesitter or editing does not work"
 
-[ -s /usr/share/doc/neovim/copyright ] || fail "license is missing"
-[ -d /usr/share/doc/neovim/third-party/luajit ] || fail "third-party licenses are missing"
+docs=/usr/share/doc/neovim
+[ -s $docs/copyright ] || fail "license is missing"
+for name in cjson klib libuv lpeg luajit mpack nvim nvim/vterm treesitter \
+  treesitter/unicode treesitter_c xdiff; do
+  [ -n "$(find "$docs/third-party/$name" -maxdepth 1 -type f -size +0 2>/dev/null)" ] ||
+    fail "license of $name is missing"
+done
+# These are cut out of the source code, so check that the text is there.
+grep -q 'Permission is hereby granted' $docs/third-party/cjson/NOTICES ||
+  fail "license of cjson is incomplete"
+grep -q 'Redistributions in binary form' $docs/third-party/nvim/NOTICES ||
+  fail "licenses from neovim's source code are incomplete"
 
 apt-get install -qy --no-install-recommends bash-completion binutils locales zsh
 

@@ -82,6 +82,14 @@ listed at the end of the "upstream tests" step.
   The others skip nothing so far. `cargo test` takes `-- --skip NAME`, and
   `go test` takes `-skip NAME`.
 
+## When neovim does not build
+
+- **"has no license file" or "has no license".** Neovim has a new library, or a license
+  moved. Find it in the sources and add it in `packages/neovim/build-deb.sh`, as the one of
+  Unicode inside tree-sitter.
+- **"license of … is missing" in the smoke tests.** Neovim no longer has that library.
+  Remove it from the list in `packages/neovim/smoke-test.sh`.
+
 ## When tree-sitter-cli, btm, git-delta or neovide does not build
 
 - **It needs a newer Rust than Debian has.** Nothing to do: the build installs the
