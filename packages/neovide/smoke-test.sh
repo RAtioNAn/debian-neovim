@@ -132,6 +132,8 @@ docs=/usr/share/doc/neovide
 for name in expat fonts freetype harfbuzz icons icu nvim-rs skia winit zlib; do
   [ -d $docs/third-party/$name ] || fail "license of $name is missing"
 done
+grep -q '^rust [0-9.]* (.*) https://' $docs/third-party/SOURCES && [ -d $docs/third-party/rust ] ||
+  fail "license of Rust's standard library is missing"
 grep -q '^nvim-rs [0-9.]* (.*) https://' $docs/third-party/SOURCES ||
   fail "list of libraries is missing"
 grep -q '^freetype https://.*@[0-9a-f]*$' $docs/third-party/SOURCES ||

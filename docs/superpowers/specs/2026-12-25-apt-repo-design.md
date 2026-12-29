@@ -331,6 +331,8 @@ that the site is behind and publishes again without a rebuild.
   `.deb`, so this one replaces both.
 - `themes.gitconfig` is in `/etc/delta/` with a link from `/usr/share/delta/`, as in
   Debian, because users include it from there. `dpkg` keeps a user's changes in it.
+- Its syntaxes and themes come from the `bat` library, which has their licenses in one
+  compressed file. The package has it unpacked, as `third-party/bat/ACKNOWLEDGEMENTS`.
 - Recommends git and less.
 
 ## Package: neovide
@@ -380,8 +382,9 @@ that the site is behind and publishes again without a rebuild.
   its `rustc` package. Another key stops the build.
 - The C parts are built with Debian's hardening flags. Rust's defaults already give a
   position-independent executable with full RELRO.
-- The license texts of the linked libraries are inside the package. A library without
-  one stops the build unless `build-deb.sh` lists it. `third-party/SOURCES` names every
+- The license texts of Rust's standard library and of all linked libraries are inside the
+  package. A library without one stops the build unless `build-deb.sh` lists it; licenses
+  of its test files do not count. `third-party/SOURCES` names every
   linked library with its version, license and source address. delta needs that for
   `ansi_colours` and neovide for `nvim-rs`, which are under the LGPL.
 

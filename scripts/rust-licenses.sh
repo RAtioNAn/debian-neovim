@@ -22,6 +22,18 @@ linked=$(cargo tree --locked --package "$package" --edges normal,no-proc-macro \
 
 mkdir -p "$out"
 echo "Libraries linked into this program, with the address of their source:" >"$out/SOURCES"
+
+# Rust's standard library is a part of every program.
+rust=$(rustc -vV | sed -n 's/^release: //p')
+echo "rust $rust (MIT OR Apache-2.0) https://github.com/rust-lang/rust/tree/$rust" >>"$out/SOURCES"
+sysroot=$(rustc --print sysroot)
+if [ "$sysroot" = /usr ]; then
+  install -D -m 0644 /usr/share/doc/libstd-rust-web-dev/copyright "$out/rust/copyright"
+else
+  install -D -m 0644 -t "$out/rust" "$sysroot"/share/doc/rust/COPYRIGHT-library.html
+  install -D -m 0644 -t "$out/rust/licenses" "$sysroot"/share/doc/rust/licenses/*
+fi
+
 while read -r name version; do
   version=${version#v}
   # Empty for the parts of the program itself.
@@ -34,8 +46,9 @@ while read -r name version; do
   echo "$name $version ($license) $source" >>"$out/SOURCES"
 
   dir=$(dirname "$manifest")
-  found=$(cd "$dir" && find . -type f \( -iname 'licen[sc]e*' -o -iname 'copying*' \
-    -o -iname 'copyright*' -o -iname 'unlicense*' -o -iname 'notice*' \))
+  found=$(cd "$dir" && find . -name tests -prune -o -type f \( -iname 'licen[sc]e*' \
+    -o -iname 'copying*' -o -iname 'copyright*' -o -iname 'unlicense*' -o -iname 'notice*' \) \
+    -print)
   if [ -n "$found" ]; then
     while IFS= read -r file; do
       install -D -m 0644 "$dir/$file" "$out/$name/$file"
