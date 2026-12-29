@@ -109,8 +109,9 @@ there is something to publish, `publish.yml`.
 
 `build.yml`, for one package and one Debian release:
 
-1. **check.** Takes the latest stable upstream release, with a tag like `v0.13.0` or
-   `0.13.0`, and compares it with our own releases and with the version on the site.
+1. **check.** Takes the latest stable upstream release, with a tag like `v0.13.0`,
+   `0.13.0` or `v0.70`, and compares it with our own releases and with the version on the
+   site.
    Nothing new: stop. The tag is resolved to a commit hash right away, and both
    architectures are then built from that same commit.
 2. **package** (amd64 and arm64, native runners, a container of the target Debian

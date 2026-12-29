@@ -58,6 +58,18 @@ expect "tags without a leading v" \
 expect "a project that changes the form of its tags" \
   "build=true version=0.17.0 revision=1 release=0.17.0-1 publish=true" \
   $'v0.17.0\n0.16.1' "0.16.1-1" "0.16.1-1" false
+expect "a version with two parts" \
+  "build=true version=0.70 revision=1 release=0.70-1 publish=true" \
+  $'v0.70\nv0.69.0' "0.69.0-2" "0.69.0-2" false
+expect "nothing new after a version with two parts" \
+  "build=false version=0.70 revision=1 release=0.70-1 publish=false" \
+  $'v0.70\nv0.69.0' $'0.70-1\n0.69.0-2' "0.70-1" false
+expect "rebuild of a version with two parts" \
+  "build=true version=0.70 revision=2 release=0.70-2 publish=true" \
+  "v0.70" $'0.70-1\n0.69.0-2' "0.70-1" true
+expect "a fix for a version with two parts" \
+  "build=true version=0.70.1 revision=1 release=0.70.1-1 publish=true" \
+  $'v0.70.1\nv0.70' "0.70-2" "0.70-2" false
 expect "nightly and release candidate tags are ignored" \
   "build=false version=0.16.1 revision=1 release=0.16.1-1 publish=false" \
   $'nightly-10234567890\n0.17.0-rc.1\n0.16.1' "0.16.1-1" "0.16.1-1" false
