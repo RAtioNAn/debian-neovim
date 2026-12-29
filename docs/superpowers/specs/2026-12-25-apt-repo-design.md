@@ -27,6 +27,10 @@ repository, so they do not update themselves.
 package. The project publishes Linux builds only for amd64 and without a repository. It
 needs Neovim 0.12 or later, so on Debian it is of use only with a newer Neovim like ours.
 
+`fonts-nerd-symbols`, the icons that AstroNvim, LazyVim and many plugins draw, followed on
+the same day. Debian 12 and 13 have no package. The one in Debian testing leaves out five
+sets of icons, among them the two that AstroNvim uses most.
+
 ## Goals
 
 - A new stable release appears in the repository within a day, with no manual
@@ -89,6 +93,13 @@ Skia, the graphics library that becomes a part of Neovide:
   default, and it is about 3 minutes faster. But a large part of the program would be a
   binary that we only download, and the build does not check a signature or checksum.
 
+Icons:
+
+- **A font with only the icons (chosen).** Every other font stays as it is, and programs
+  take the missing characters from this one.
+- **Complete fonts with icons added.** Nerd Fonts has more than 70. The user would have to
+  select one in each program.
+
 ## How it works
 
 There is one workflow for each package and Debian release: `debian-12.yml` and
@@ -103,7 +114,7 @@ there is something to publish, `publish.yml`.
    Nothing new: stop. The tag is resolved to a commit hash right away, and both
    architectures are then built from that same commit.
 2. **package** (amd64 and arm64, native runners, a container of the target Debian
-   release). Builds the package, then runs two sets of tests, both required: smoke
+   release; a package without machine code is built once). Builds the package, then runs two sets of tests, both required: smoke
    tests of the package in clean containers, and upstream's own test suite on the
    source tree the package was built from. A failure stops the release, and the site
    keeps serving the previous build.
@@ -185,7 +196,21 @@ there is something to publish, `publish.yml`.
    Its own suite is `cargo test --release --workspace`. Some tests start Neovim, also from
    the live site. We skip nothing. All tests draw with the processor, so they do not show
    problems of a real graphics card.
-3. **release.** Puts both `.deb` files in a GitHub release such as `deb13-0.13.0-1`
+
+   **fonts-nerd-symbols** is built with the project's `font-patcher` and Debian's
+   FontForge. Smoke tests:
+   - an icon of each of the thirteen sets comes from this font when a program asks for an
+     ordinary one, and letters come from the same font as before;
+   - in a terminal on a virtual screen, icons look different after the installation, and
+     text looks the same;
+   - the license of each set is in place;
+   - nothing is left after removal.
+
+   The project has no test suite. Its CI adds the icons to four other fonts and checks the
+   results, and we do the same with Debian's FontForge. Then `compare-fonts.py` compares
+   our two fonts with the official ones: the same characters and widths, and outlines at
+   most 3 units of 2048 apart.
+3. **release.** Puts the `.deb` files in a GitHub release such as `deb13-0.13.0-1`
    or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
    because it was the only one at first. The repository page always shows a neovim
    release as the latest.
@@ -300,13 +325,30 @@ that the site is behind and publishes again without a rebuild.
   names inside the program.
 - Recommends a font with colour emoji. Neovide has a font for text and one for missing
   characters built in. The first is Fira Code with the icons of Nerd Fonts 2.1, so newer
-  icons show as boxes until the user installs a current Nerd Font. The README says so.
-  Debian has no package with one.
+  icons show as boxes. That is why it also recommends `fonts-nerd-symbols`, from the
+  version after 0.17.7 on.
 - Skia and the libraries inside it are listed in `third-party/SOURCES` with their git
   commits. Their licenses, and those of the fonts and the icons, are in the package. A new
   library without a license file stops the build.
 - Not in the install command for the other tools, because it has no use on a server.
 - neovim does not depend on it.
+
+## Package: fonts-nerd-symbols
+
+- The name and the places of the files are the same as in Debian testing. Ours is newer
+  than 3.4.0 there and older than a future `3.5.1+dfsg`, so after an upgrade of Debian its
+  own package takes over once it has caught up.
+- `Architecture: all`. One file serves amd64 and arm64.
+- Two fonts, `Symbols Nerd Font` and `Symbols Nerd Font Mono` with narrower icons. Neither
+  has letters.
+- The project's fontconfig file is part of the package. It puts this font before others
+  that have different characters in the same places, such as DejaVu Sans.
+- `third-party/` has the license of every icon set. The texts of five sets are not in the
+  sources of Nerd Fonts, so they are in `packages/fonts-nerd-symbols/licenses/`. A new set
+  without a license stops the build.
+- Font Logos is "unlicensed" in the list of Nerd Fonts, and Debian leaves it out. Its own
+  repository has the Unlicense, which puts it in the public domain.
+- Not in the install command for the other tools, because it has no use on a server.
 
 ## Rust programs
 
@@ -374,6 +416,8 @@ that the site is behind and publishes again without a rebuild.
 - GitHub Pages caches each file on its own for ten minutes. During that time
   after a deploy `apt update` can fail with a size or hash mismatch; trying again
   later helps.
+- Another installed font can still win for single icons. kitty on Debian 13 shows one icon
+  of DejaVu Sans. xterm does not take characters from other fonts at all.
 - When the same version is published again, `verify` cannot tell a complete old
   copy in the CDN from the new one.
 - GitHub keeps only one deploy waiting. If three meet, the one in the middle is
@@ -398,6 +442,8 @@ packages/neovim/packaging/        postinst, prerm; ex, view, vimdiff wrappers
 packages/<package>/control        package fields, except for neovim
 packages/lazygit/go-env.sh        Go for the build and the tests
 packages/neovide/skia-env.sh      Skia for the build and the tests
+packages/fonts-nerd-symbols/compare-fonts.py  our fonts against the official ones
+packages/fonts-nerd-symbols/licenses/         texts that Nerd Fonts does not have
 scripts/rust-env.sh               Rust for the build and the tests
 scripts/rust-licenses.sh          licenses of the linked Rust libraries
 scripts/pack-deb.sh               make a .deb, except for neovim
