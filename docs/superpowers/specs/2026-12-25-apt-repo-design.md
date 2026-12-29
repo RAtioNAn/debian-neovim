@@ -383,7 +383,8 @@ that the site is behind and publishes again without a rebuild.
 
 ## Site
 
-- `dists/<codename>/` holds the signed indexes, with by-hash copies.
+- `dists/<codename>/` holds the signed indexes, with by-hash copies. `Release` lists only
+  SHA256, because `apt` looks for the copy under the strongest hash it finds there.
   `pool/<codename>/` holds the packages. Their file names come from the package
   fields, because GitHub replaces `~` with `.` in release asset names.
 - `<codename>.sources` is the apt source for that Debian release, and
@@ -427,9 +428,10 @@ that the site is behind and publishes again without a rebuild.
 
 ## Known limits
 
-- GitHub Pages caches each file on its own for ten minutes. During that time
-  after a deploy `apt update` can fail with a size or hash mismatch; trying again
-  later helps.
+- GitHub Pages caches each file on its own for ten minutes. During that time after a
+  deploy `apt update` can still get the old `InRelease` and fail with a size or hash
+  mismatch, because the site has by-hash copies only of the current indexes; trying again
+  later helps. An old package list does no harm.
 - Another installed font can still win for single icons. kitty on Debian 13 shows one icon
   of DejaVu Sans. xterm does not take characters from other fonts at all.
 - When the same version is published again, `verify` cannot tell a complete old

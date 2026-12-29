@@ -90,8 +90,12 @@ for pool in pool/*; do
     done
   done
 
+  # Only SHA256, like the by-hash copies: apt asks for the strongest hash listed here.
   release=$(mktemp)
   apt-ftparchive \
+    -o APT::FTPArchive::Release::MD5=false \
+    -o APT::FTPArchive::Release::SHA1=false \
+    -o APT::FTPArchive::Release::SHA512=false \
     -o APT::FTPArchive::Release::Origin="$name" \
     -o APT::FTPArchive::Release::Label="$name" \
     -o APT::FTPArchive::Release::Suite="$codename" \
