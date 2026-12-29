@@ -1,0 +1,13 @@
+Source: fonts-nerd-symbols
+Section: fonts
+Priority: optional
+
+Package: fonts-nerd-symbols
+Architecture: all
+Multi-Arch: foreign
+Depends: fontconfig-config
+Homepage: https://www.nerdfonts.com/
+Description: icons from Nerd Fonts for terminals and editors
+ About 10,000 icons for files, programming languages, git and more, as Neovim
+ distributions such as AstroNvim and LazyVim use them. The font has no letters: text
+ keeps its own font, and programs take only the missing icons from this one.

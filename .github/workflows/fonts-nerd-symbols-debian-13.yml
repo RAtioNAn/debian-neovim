@@ -1,0 +1,42 @@
+name: fonts-nerd-symbols, Debian 13
+
+on:
+  schedule:
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Rebuild the published version with a new package revision
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: fonts-nerd-symbols-debian-13
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    permissions:
+      actions: write
+      contents: write
+    with:
+      package: fonts-nerd-symbols
+      upstream: ryanoasis/nerd-fonts
+      debian: "13"
+      codename: trixie
+      all: true
+      rebuild: ${{ inputs.rebuild || false }}
+
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # Required for the environment secret to reach a reusable workflow.
+    secrets: inherit
