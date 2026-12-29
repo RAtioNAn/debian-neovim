@@ -136,6 +136,8 @@ grep -q '^rust [0-9.]* (.*) https://' $docs/third-party/SOURCES && [ -d $docs/th
   fail "license of Rust's standard library is missing"
 grep -q '^nvim-rs [0-9.]* (.*) https://' $docs/third-party/SOURCES ||
   fail "list of libraries is missing"
+grep -qE '^skia https://.*/tree/[0-9a-f]{40}$' $docs/third-party/SOURCES ||
+  fail "the commit of Skia is missing in the list"
 grep -q '^freetype https://.*@[0-9a-f]*$' $docs/third-party/SOURCES ||
   fail "libraries of Skia are missing in the list"
 

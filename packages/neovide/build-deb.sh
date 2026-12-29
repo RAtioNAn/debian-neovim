@@ -38,6 +38,22 @@ install -D -m 0644 LICENSE "$docs/copyright"
 # Before the build, which unpacks all of Skia into the directory of skia-bindings.
 "$scripts/rust-licenses.sh" neovide "$docs" gl skia-bindings skia-safe
 
+# skia-bindings downloads Skia by a tag, which can be moved. Cargo.lock fixes the crate,
+# the crate names the commit it was made from, and that one has the commit of Skia.
+bindings=$(echo "$CARGO_HOME"/registry/src/*/skia-bindings-*)
+bindings_commit=$(jq -r .git.sha1 "$bindings/.cargo_vcs_info.json")
+rust_skia=$(mktemp -d)
+git init -q "$rust_skia"
+git -C "$rust_skia" fetch -q --depth 1 --filter blob:none \
+  https://github.com/rust-skia/rust-skia "$bindings_commit"
+skia_commit=$(git -C "$rust_skia" ls-tree FETCH_HEAD skia-bindings/skia |
+  sed -nE 's/^160000 commit ([0-9a-f]{40})\t.*/\1/p')
+sed -i "s/^skia = \".*\"$/skia = \"${skia_commit:?no commit of Skia}\"/" "$bindings/Cargo.toml"
+if ! grep -qx "skia = \"$skia_commit\"" "$bindings/Cargo.toml"; then
+  echo "error: skia-bindings no longer names the version of Skia in Cargo.toml" >&2
+  exit 1
+fi
+
 # shellcheck source=packages/neovide/skia-env.sh
 . "$here/skia-env.sh"
 cargo build --release --locked
@@ -55,7 +71,6 @@ if [ ! -d "$skia_build" ]; then
   echo "error: Skia was not built from source" >&2
   exit 1
 fi
-bindings=$(echo "$CARGO_HOME"/registry/src/*/skia-bindings-*)
 skia=$bindings/skia
 add_license() {
   local name=$1 dir=$2 files file
@@ -68,8 +83,7 @@ add_license() {
 }
 sources=$docs/third-party/SOURCES
 printf '\nSkia and the libraries compiled into it:\n' >>"$sources"
-tag=$(sed -n 's/^skia = "\(.*\)"$/\1/p' "$bindings/Cargo.toml")
-echo "skia https://github.com/rust-skia/skia/tree/${tag:?no version of Skia}" >>"$sources"
+echo "skia https://github.com/rust-skia/skia/tree/$skia_commit" >>"$sources"
 install -D -m 0644 "$skia/LICENSE" "$docs/third-party/skia/LICENSE"
 add_license skcms "$skia/modules/skcms"
 libraries=$(cd "$skia_build/third_party" && printf '%s\n' */*.ninja | cut -d/ -f1 | sort -u)
