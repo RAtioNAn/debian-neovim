@@ -115,7 +115,9 @@ this one. Restart the terminal after the installation.
 
 ## Older versions
 
-The repository keeps the last three builds of each package:
+The repository keeps the last three builds of each package. They can all be of the same
+upstream version: the number after the dash is the build, so `0.13.0-5` and `0.13.0-6`
+are both Neovim 0.13.0.
 
 ```bash
 apt list -a neovim
