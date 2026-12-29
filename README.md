@@ -36,7 +36,12 @@ sudo apt install neovim
 If Neovim from Debian is already installed, the last command replaces it and
 removes `neovim-runtime`, whose files are part of this package. `apt upgrade`
 alone keeps Debian's version, because it never removes packages. Later updates
-arrive with a regular `apt upgrade`.
+arrive with a regular `apt upgrade`. `apt-get upgrade` can keep an old version, because
+it never installs additional packages.
+
+As with Debian's Neovim, `apt` also installs `python3-pynvim` for plugins in Python,
+`xclip` for the system clipboard, and `xxd`. If you do not need them, for example on a
+server, use `sudo apt install --no-install-recommends neovim`.
 
 When you upgrade Debian 12 to 13, run the second `curl` command again.
 

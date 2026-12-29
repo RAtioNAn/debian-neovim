@@ -31,6 +31,15 @@ got=$(nvim --version | head -n 1)
 runtime=$(dpkg-query -W -f '${db:Status-Status}' neovim-runtime 2>/dev/null || true)
 [ "$runtime" != installed ] || fail "neovim-runtime from Debian is still installed"
 
+# Debian's own package brings these, so replacing it must not make them unneeded.
+apt-get autoremove -qy
+for name in python3-pynvim xclip xxd; do
+  got=$(dpkg-query -W -f '${db:Status-Status}' "$name" 2>/dev/null || true)
+  [ "$got" = installed ] || fail "$name is not installed together with neovim"
+done
+got=$(nvim --headless -u NONE '+python3 print(6 * 7)' +quit 2>&1 || true)
+[ "$got" = 42 ] || fail "Python plugins do not work: $got"
+
 # Debian 12 registers these, but this package has no such commands.
 for name in rvim rview; do
   case "$(readlink "/etc/alternatives/$name" || true)" in

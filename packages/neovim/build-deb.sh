@@ -74,7 +74,8 @@ file(COPY "$packaging/libexec/" DESTINATION "\${CPACK_TEMPORARY_DIRECTORY}/usr/l
 file(COPY "$completions/" DESTINATION "\${CPACK_TEMPORARY_DIRECTORY}/usr/share")
 CMAKE
 
-# neovim-runtime is a separate package in Debian and owns the same files.
+# neovim-runtime is a separate package in Debian and owns the same files. The recommended
+# packages are the same as Debian's: for Python plugins, the clipboard and hex dumps.
 cd build
 cpack -G DEB -B "$out" \
   -D CPACK_PRE_BUILD_SCRIPTS="$PWD/add-files.cmake" \
@@ -85,6 +86,7 @@ cpack -G DEB -B "$out" \
   -D CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA="$packaging/postinst;$packaging/prerm" \
   -D CPACK_DEBIAN_PACKAGE_SECTION=editors \
   -D CPACK_DEBIAN_PACKAGE_HOMEPAGE=https://neovim.io \
+  -D CPACK_DEBIAN_PACKAGE_RECOMMENDS="python3-pynvim, xclip | xsel | wl-clipboard, xxd" \
   -D CPACK_DEBIAN_PACKAGE_CONFLICTS=neovim-runtime \
   -D CPACK_DEBIAN_PACKAGE_REPLACES=neovim-runtime \
   -D CPACK_DEBIAN_PACKAGE_PROVIDES="editor, neovim-runtime (= $package_version)"
