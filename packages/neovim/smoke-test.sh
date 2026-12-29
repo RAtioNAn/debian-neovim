@@ -38,6 +38,9 @@ for name in rvim rview; do
   esac
 done
 
+# A manual install leaves this directory behind. nvim must not look for its parsers there.
+mkdir -p /usr/local/lib/nvim
+
 lua=$(mktemp --suffix=.lua)
 cat >"$lua" <<'LUA'
 local tree = vim.treesitter.get_string_parser('local x = 1', 'lua'):parse()[1]

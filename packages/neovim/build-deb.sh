@@ -34,7 +34,10 @@ CFLAGS="$(dpkg-buildflags --get CFLAGS) $(dpkg-buildflags --get CPPFLAGS)"
 LDFLAGS=$(dpkg-buildflags --get LDFLAGS)
 export CFLAGS LDFLAGS
 
-make CMAKE_BUILD_TYPE=Release CMAKE_EXTRA_FLAGS=-DENABLE_TRANSLATIONS=ON
+# cpack installs to /usr in any case, but nvim remembers the prefix it was built with
+# and prefers its lib/nvim. For /usr, cmake would choose lib/<architecture> on Debian.
+make CMAKE_BUILD_TYPE=Release CMAKE_EXTRA_FLAGS="-DENABLE_TRANSLATIONS=ON \
+  -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib"
 
 built=$(./build/bin/nvim --version | head -n 1)
 if [ "$built" != "NVIM v$version" ]; then

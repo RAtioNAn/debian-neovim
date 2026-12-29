@@ -119,11 +119,13 @@ there is something to publish, `publish.yml`.
    source tree the package was built from. A failure stops the release, and the site
    keeps serving the previous build.
 
-   **neovim** is built with `make CMAKE_BUILD_TYPE=Release`, with translations and
-   Debian's hardening flags, then packed with `cpack -G DEB`. Smoke tests:
+   **neovim** is built with `make CMAKE_BUILD_TYPE=Release` for the prefix `/usr`, with
+   translations and Debian's hardening flags, then packed with `cpack -G DEB`. Smoke
+   tests:
    - installation on a clean system, with the expected version;
    - `nvim --headless` runs Lua, loads every treesitter parser in the package, and
-     edits and saves a file;
+     edits and saves a file, also when a manual install has left `/usr/local/lib/nvim`
+     behind;
    - messages are translated, and bash and zsh complete `nvim`;
    - the binary and the parsers have full RELRO, and `_FORTIFY_SOURCE` is on;
    - installation over Debian's `neovim` and `neovim-runtime`;
