@@ -108,11 +108,14 @@ for pool in pool/*; do
   gpg --batch --yes --armor --detach-sign --output "$dist/Release.gpg" "$dist/Release"
   gpg --batch --yes --clearsign --output "$dist/InRelease" "$dist/Release"
 
+  # With i386 enabled, for Steam or Wine, every "apt update" would say that this
+  # repository does not have it.
   cat >"$codename.sources" <<SOURCES
 Types: deb
 URIs: $base_url
 Suites: $codename
 Components: main
+Architectures-Remove: i386
 Signed-By: /etc/apt/keyrings/$name.gpg
 SOURCES
 done
