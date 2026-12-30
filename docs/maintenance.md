@@ -53,8 +53,12 @@ To replace a bad build, rebuild it instead of deleting its release. The tag of a
 deleted release can never be used again. The next run skips past it only while
 the site still serves that build, and the site drops it on the next deploy.
 
-To drop a Debian release, delete its workflows and remove it from
-`DEBIAN_RELEASES` in `publish.yml`. Debian 12 has LTS until 30 June 2028.
+To drop a Debian release, delete its workflows and its badge in `README.md`, and say
+there and in `web/index.html` that it gets no new versions. Keep its GitHub releases,
+and keep it in `DEBIAN_RELEASES` in `publish.yml`: the site then still serves the last
+builds. Remove it from `DEBIAN_RELEASES` only after its LTS ends, because then its files
+disappear from the site, and `apt update` fails for everyone who is still on it. Debian
+12 has LTS until 30 June 2028.
 
 To add one, copy the workflows and add the release to `DEBIAN_RELEASES` and to
 `codenames` in `scripts/build-repo.sh`.
