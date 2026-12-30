@@ -61,7 +61,10 @@ disappear from the site, and `apt update` fails for everyone who is still on it.
 12 has LTS until 30 June 2028.
 
 To add one, copy the workflows and add the release to `DEBIAN_RELEASES` and to
-`codenames` in `scripts/build-repo.sh`.
+`codenames` in `scripts/build-repo.sh`. Then check the compilers. `scripts/rust-env.sh`
+installs `rustc-web` and `cargo-web`, and `packages/neovide/skia-env.sh` installs
+`clang-19`. In December 2026 Debian 14 had none of them, only `rustc`, `cargo` and
+`clang-21` or later.
 
 In both cases update the texts in `README.md` and `web/index.html`. They name the
 Debian releases and the versions each one ships.
