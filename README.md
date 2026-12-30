@@ -48,10 +48,17 @@ As with Debian's Neovim, `apt` also installs `python3-pynvim` for plugins in Pyt
 `xclip` for the system clipboard, and `xxd`. If you do not need them, for example on a
 server, use `sudo apt install --no-install-recommends neovim`.
 
-When you upgrade Debian 12 to 13, run the second `curl` command again.
+After you upgrade Debian 12 to 13, run the second `curl` command again, then
+`sudo apt update` and `sudo apt upgrade`.
 
 Signing key fingerprint:
 `57F5 A8DB 4FE1 955F 6244 A47C 3F4C 8658 AA36 FA70`
+
+To compare it with the key you downloaded, use `gpg` from the package of the same name:
+
+```bash
+gpg --show-keys --with-fingerprint /etc/apt/keyrings/debian-neovim.gpg
+```
 
 ## Tools for Neovim
 
@@ -127,6 +134,13 @@ are both Neovim 0.13.0.
 apt list -a neovim
 sudo apt install neovim=<version>
 ```
+
+## If something goes wrong
+
+- **`apt update` says `File has unexpected size` or `Hash Sum mismatch`.** A new version
+  was published a moment ago. Try again in ten minutes.
+- **Something else.** Open an [issue](https://github.com/RAtioNAn/debian-neovim/issues)
+  here. Debian and the authors of the programs do not make these packages.
 
 ## Uninstall
 

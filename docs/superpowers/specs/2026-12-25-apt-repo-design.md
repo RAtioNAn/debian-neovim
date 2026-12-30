@@ -402,7 +402,9 @@ that the site is behind and publishes again without a rebuild.
   fields, because GitHub replaces `~` with `.` in release asset names.
 - `<codename>.sources` is the apt source for that Debian release, and
   `debian-neovim.gpg` is the public key. `debian-neovim.sources` is a copy of
-  `trixie.sources`, kept because the first instructions used that name.
+  `trixie.sources`, kept because the first instructions used that name. The sources leave
+  out i386: on systems that have it enabled, for Steam or Wine, every `apt update` would
+  say that the repository does not support it.
 - `<codename>.<package>.version` is the newest version of a package on the site.
 - `index.html` has the same install and uninstall commands as the README. Its
   title and texts name the Debian releases and the Neovim versions Debian ships,
