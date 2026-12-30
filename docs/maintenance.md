@@ -155,18 +155,22 @@ For neovide also:
 ## Local builds
 
 The scripts run in a plain Debian container of the target release. For the other
-packages the directory, the version and the commit are different, the rest is the
-same:
+packages the directory, the version, the commit and the name of the `.deb` are
+different, the rest is the same:
 
 ```bash
 docker run --rm -e MAINTAINER="Me <me@example.com>" -v src:/src -v "$PWD:/w" -w /w debian:13 \
   packages/neovim/build-deb.sh 0.13.0 16d7f0183c8213197910de9c444f7e918d30cf30 1 out /src
 docker run --rm -v "$PWD:/w" -w /w debian:13 \
-  sh -c 'packages/neovim/smoke-test.sh clean 0.13.0 out/*.deb'
+  sh -c 'packages/neovim/smoke-test.sh clean 0.13.0 out/Neovim_0.13.0-1~deb13_*.deb'
 docker run --rm --init --network host -v src:/src -v "$PWD:/w" -w /w debian:13 \
   packages/neovim/upstream-tests.sh /src
 docker volume rm src
 ```
+
+Write the name of the `.deb` with the version and the Debian release. `out` keeps earlier
+builds, and the smoke test takes the first file it gets, so with `out/*.deb` it can test
+another package.
 
 The tests of neovide also need `-e SITE=https://rationan.github.io/debian-neovim`, the
 address to install Neovim from.
