@@ -20,6 +20,12 @@
    repository would have to install the new one by hand.
 5. Keep a backup of the key and its revocation certificate (in
    `~/.gnupg/openpgp-revocs.d/`) offline.
+6. Protect the repository in its settings:
+   - a ruleset for `master`: changes only through pull requests, no force pushes, no
+     deletion, and nobody can bypass it;
+   - immutable releases, so that published packages cannot be swapped;
+   - only collaborators can open pull requests;
+   - only `master` can deploy to the `github-pages` environment, which holds the key.
 
 ## Workflows
 
