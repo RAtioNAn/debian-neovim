@@ -446,6 +446,10 @@ that the site is behind and publishes again without a rebuild.
   through the API.
 - Failures are reported by GitHub's standard email.
 - A bad build is replaced by a rebuild, not by deleting its release.
+- A pull request runs the unit tests, shellcheck and actionlint. Otherwise a broken
+  script would show up only in the next daily run.
+- Every job has a time limit. GitHub's own is six hours, and while a deploy hangs no
+  other package can reach the site.
 
 ## Known limits
 
@@ -472,6 +476,7 @@ that the site is behind and publishes again without a rebuild.
 .github/workflows/<package>-debian-13.yml
 .github/workflows/build.yml       check, build, test and release
 .github/workflows/publish.yml     sign, check, deploy and verify
+.github/workflows/checks.yml      unit tests and linters for a pull request
 packages/<package>/build-deb.sh       build one package
 packages/<package>/smoke-test.sh      test one package
 packages/<package>/upstream-tests.sh  the program's own tests
