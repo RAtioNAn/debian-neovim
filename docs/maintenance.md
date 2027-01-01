@@ -48,6 +48,8 @@ Each package has its own workflow for each Debian release:
   `rebuild` enabled.
 - Only a run on `master` releases and publishes. On another branch it only builds and
   tests, so with `rebuild` enabled it is the way to try a change before the merge.
+- `checks.yml` runs on every pull request: the unit tests in `tests/`, shellcheck and
+  actionlint. It builds no package, and GitHub lets you merge even when it fails.
 - `build.yml` holds the steps they share. What differs between the packages is in
   `packages/<package>/`.
 - `publish.yml` signs and deploys the site with the last builds of all packages.
