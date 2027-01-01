@@ -382,10 +382,11 @@ that the site is behind and publishes again without a rebuild.
 
 - The compiler is Debian's `rustc-web`, which Debian keeps recent for its browsers: 1.96
   on both releases. The normal `rustc` is too old on both.
-- If a library or the program itself needs a newer Rust, the build installs the latest
-  official one instead. Its archive has to be signed with the key of the Rust project,
-  which is written down in `scripts/rust-env.sh` and is the same one that Debian uses for
-  its `rustc` package. Another key stops the build.
+- If a library or the program itself needs a newer Rust, or Debian's `cargo` is too old
+  to read their files, the build installs the latest official one instead. Its archive has
+  to be signed with the key of the Rust project, which is written down in
+  `scripts/rust-env.sh` and is the same one that Debian uses for its `rustc` package.
+  Another key stops the build.
 - The C parts are built with Debian's hardening flags. Rust's defaults already give a
   position-independent executable with full RELRO.
 - The license texts of Rust's standard library and of all linked libraries are inside the

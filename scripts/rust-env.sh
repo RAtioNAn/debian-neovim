@@ -43,12 +43,22 @@ install_official_rust() {
   rm -r "$work"
 }
 
+# Is Debian's Rust new enough? Its cargo can be too old even to read the project's files,
+# and then this fails too.
+debian_rust_is_enough() {
+  local needed
+  needed=$(cargo metadata --locked --format-version 1 --filter-platform "$1" |
+    jq -r '.packages[].rust_version // empty' | sort -V | tail -n 1) &&
+    dpkg --compare-versions "$(rustc --version | cut -d' ' -f2)" ge "${needed:-0}"
+}
+
 rust_target=$(rustc -vV | sed -n 's/^host: //p')
-rust_needed=$(cargo metadata --locked --format-version 1 --filter-platform "$rust_target" |
-  jq -r '.packages[].rust_version // empty' | sort -V | tail -n 1)
-if dpkg --compare-versions "$(rustc --version | cut -d' ' -f2)" lt "${rust_needed:-0}"; then
-  echo "Rust $rust_needed is needed, Debian has $(rustc --version)"
-  [ -x target/rust/bin/cargo ] || install_official_rust "$PWD/target/rust" "$rust_target"
+# The tests find the one that the build has installed.
+if [ ! -x target/rust/bin/cargo ] && ! debian_rust_is_enough "$rust_target"; then
+  echo "A newer Rust is needed, Debian has $(rustc --version)"
+  install_official_rust "$PWD/target/rust" "$rust_target"
+fi
+if [ -x target/rust/bin/cargo ]; then
   export PATH=$PWD/target/rust/bin:$PATH
 fi
 rustc --version
