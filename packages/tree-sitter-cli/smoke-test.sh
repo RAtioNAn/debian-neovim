@@ -60,7 +60,7 @@ cd /
 
 docs=/usr/share/doc/tree-sitter-cli
 [ -s $docs/copyright ] || fail "license is missing"
-[ -s $docs/third-party/rquickjs-sys/quickjs/LICENSE ] || fail "third-party licenses are missing"
+grep -q . $docs/third-party/rquickjs-sys/*/quickjs/LICENSE || fail "third-party licenses are missing"
 grep -q '^rust [0-9.]* (.*) https://' $docs/third-party/SOURCES && [ -d $docs/third-party/rust ] ||
   fail "license of Rust's standard library is missing"
 dpkg --verify tree-sitter-cli || fail "installed files differ from the package"

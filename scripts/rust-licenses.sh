@@ -45,17 +45,19 @@ while read -r name version; do
   [[ $source != registry+* ]] || source=https://crates.io/crates/$name/$version
   echo "$name $version ($license) $source" >>"$out/SOURCES"
 
+  # A program can have two versions of one library.
+  licenses=$out/$name/$version
   dir=$(dirname "$manifest")
   found=$(cd "$dir" && find . -name tests -prune -o -type f \( -iname 'licen[sc]e*' \
     -o -iname 'copying*' -o -iname 'copyright*' -o -iname 'unlicense*' -o -iname 'notice*' \) \
     -print)
   if [ -n "$found" ]; then
     while IFS= read -r file; do
-      install -D -m 0644 "$dir/$file" "$out/$name/$file"
+      install -D -m 0644 "$dir/$file" "$licenses/$file"
     done <<<"$found"
   elif [[ $no_license_file == *" $name "* ]]; then
-    mkdir -p "$out/$name"
-    printf 'License: %s\nSource: %s\n' "$license" "$repository" >"$out/$name/LICENSE"
+    mkdir -p "$licenses"
+    printf 'License: %s\nSource: %s\n' "$license" "$repository" >"$licenses/LICENSE"
   else
     echo "error: $name ($license, $repository) has no license file" >&2
     exit 1

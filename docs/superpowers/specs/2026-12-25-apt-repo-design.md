@@ -222,9 +222,9 @@ there is something to publish, `publish.yml`.
 3. **release.** Checks that the build made only its own package, in the right version
    and for both architectures. Then puts the `.deb` files in a GitHub release such as
    `deb13-0.13.0-1` or `tree-sitter-cli-deb13-0.27.3-1`. neovim's tags do not name the package,
-   because it was the only one at first. The repository page always shows a neovim
-   release as the latest. Runs on `master` only, and so does publishing: the site is built
-   from all releases, so one from another branch would reach the users.
+   because it was the only one at first. The repository page always shows neovim's
+   release for Debian 13 as the latest. Runs on `master` only, and so does publishing:
+   the site is built from all releases, so one from another branch would reach the users.
 4. **keepalive** (scheduled runs only). See Operations.
 
 `publish.yml`, for all Debian releases together:
@@ -382,15 +382,17 @@ that the site is behind and publishes again without a rebuild.
 
 - The compiler is Debian's `rustc-web`, which Debian keeps recent for its browsers: 1.96
   on both releases. The normal `rustc` is too old on both.
-- If a library or the program itself needs a newer Rust, the build installs the latest
-  official one instead. Its archive has to be signed with the key of the Rust project,
-  which is written down in `scripts/rust-env.sh` and is the same one that Debian uses for
-  its `rustc` package. Another key stops the build.
+- If a library or the program itself needs a newer Rust, or Debian's `cargo` is too old
+  to read their files, the build installs the latest official one instead. Its archive has
+  to be signed with the key of the Rust project, which is written down in
+  `scripts/rust-env.sh` and is the same one that Debian uses for its `rustc` package.
+  Another key stops the build.
 - The C parts are built with Debian's hardening flags. Rust's defaults already give a
   position-independent executable with full RELRO.
 - The license texts of Rust's standard library and of all linked libraries are inside the
-  package. A library without one stops the build unless `build-deb.sh` lists it; licenses
-  of its test files do not count. `third-party/SOURCES` names every
+  package, in `third-party/<library>/<version>/`, because a program can have two versions
+  of one library. A library without one stops the build unless `build-deb.sh` lists it;
+  licenses of its test files do not count. `third-party/SOURCES` names every
   linked library with its version, license and source address. delta needs that for
   `ansi_colours` and neovide for `nvim-rs`, which are under the LGPL.
 
