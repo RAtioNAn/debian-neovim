@@ -389,8 +389,9 @@ that the site is behind and publishes again without a rebuild.
 - The C parts are built with Debian's hardening flags. Rust's defaults already give a
   position-independent executable with full RELRO.
 - The license texts of Rust's standard library and of all linked libraries are inside the
-  package. A library without one stops the build unless `build-deb.sh` lists it; licenses
-  of its test files do not count. `third-party/SOURCES` names every
+  package, in `third-party/<library>/<version>/`, because a program can have two versions
+  of one library. A library without one stops the build unless `build-deb.sh` lists it;
+  licenses of its test files do not count. `third-party/SOURCES` names every
   linked library with its version, license and source address. delta needs that for
   `ansi_colours` and neovide for `nvim-rs`, which are under the LGPL.
 

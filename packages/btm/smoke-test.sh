@@ -37,7 +37,7 @@ got=$(btm --version)
 
 docs=/usr/share/doc/btm
 [ -s $docs/copyright ] || fail "license is missing"
-[ -s $docs/third-party/ratatui/LICENSE ] || fail "third-party licenses are missing"
+grep -q . $docs/third-party/ratatui/*/LICENSE || fail "third-party licenses are missing"
 grep -q '^rust [0-9.]* (.*) https://' $docs/third-party/SOURCES && [ -d $docs/third-party/rust ] ||
   fail "license of Rust's standard library is missing"
 grep -q '^ratatui [0-9.]* (.*) https://' $docs/third-party/SOURCES ||

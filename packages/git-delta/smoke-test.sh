@@ -42,7 +42,7 @@ got=$(delta --version)
 
 docs=/usr/share/doc/git-delta
 [ -s $docs/copyright ] || fail "license is missing"
-[ -s $docs/third-party/libgit2-sys/libgit2/COPYING ] || fail "libgit2's license is missing"
+grep -q . $docs/third-party/libgit2-sys/*/libgit2/COPYING || fail "libgit2's license is missing"
 for part in syntaxes themes; do
   grep -q "^## $part/.*LICENSE" $docs/third-party/bat/ACKNOWLEDGEMENTS ||
     fail "licenses of the $part are missing"
