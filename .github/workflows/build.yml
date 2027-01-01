@@ -166,8 +166,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_PREFIX: ${{ needs.check.outputs.tag_prefix }}
           UPSTREAM_TAG: ${{ needs.check.outputs.upstream_tag }}
-          # The repository page shows one release as the latest. Keep it neovim's.
-          LATEST: ${{ inputs.package == 'neovim' }}
+          # The repository page shows one release as the latest. Keep it neovim's, for the
+          # newest Debian.
+          LATEST: ${{ inputs.package == 'neovim' && inputs.debian == '13' }}
         run: |
           gh release create "$TAG_PREFIX$RELEASE" debs/*.deb --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "$PACKAGE $RELEASE for Debian $DEBIAN" \
